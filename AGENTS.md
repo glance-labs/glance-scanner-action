@@ -8,7 +8,8 @@ licensed.
 
 - `action.yml`: inputs, outputs and steps. Every input reaches the script
   through `env:`, never through `${{ }}` inside `run:`.
-- `entrypoint.sh`: validates inputs, installs the scanner, runs it.
+- `entrypoint.sh`: checks `format` and `output`, installs the scanner, runs it,
+  and decides the SARIF upload.
 - `package.json` and `package-lock.json`: the glance-scanner version the
   action installs by default. Dependabot bumps it.
 - `tests/fixtures/`: trees CI scans. `.glance/baseline.yml` covers the

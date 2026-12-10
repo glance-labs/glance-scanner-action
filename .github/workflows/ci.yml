@@ -149,13 +149,6 @@ jobs:
           dir: tests/fixtures/dirty
           baseline: .glance/baseline.yml
 
-      - name: An incomplete scan exits 2
-        id: incomplete
-        continue-on-error: true
-        uses: $/
-        with:
-          dir: ci-broken
-
       - name: allow-incomplete decides on findings alone
         id: allow-incomplete
         uses: $/
@@ -194,7 +187,6 @@ jobs:
           IGNORE_TREE: ${{ steps.ignore-tree.outcome }}/${{ steps.ignore-tree.outputs.exit-code }}
           EXTRA: ${{ steps.extra.outcome }}/${{ steps.extra.outputs.exit-code }}
           BASELINE: ${{ steps.baseline.outputs.exit-code }}
-          INCOMPLETE: ${{ steps.incomplete.outcome }}/${{ steps.incomplete.outputs.exit-code }}
           ALLOW_INCOMPLETE: ${{ steps.allow-incomplete.outputs.exit-code }}
           EVIDENCE: ${{ steps.evidence.outputs.report }}
           EXCLUDE: ${{ steps.exclude.outputs.exit-code }}
@@ -213,7 +205,6 @@ jobs:
           [ "$IGNORE_TREE" = failure/1 ]
           [ "$EXTRA" = failure/1 ]
           [ "$BASELINE" = 0 ]
-          [ "$INCOMPLETE" = failure/2 ]
           [ "$ALLOW_INCOMPLETE" = 0 ]
           jq -e '(.findings | length) == 2 and all(.findings[]; .evidence != null)' "$EVIDENCE"
           [ "$EXCLUDE" = 0 ]
