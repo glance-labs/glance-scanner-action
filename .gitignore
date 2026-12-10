@@ -1,0 +1,12 @@
+node_modules/
+.DS_Store
+*.log
+
+# Scan reports written by local runs of the action
+glance-*.sarif
+glance-*.json
+
+.WORKING
+
+# Session worktrees
+.worktrees/
