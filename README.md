@@ -20,7 +20,7 @@ By default, the action runs `glance-scanner surfaces` on the repository root
 with the `balanced` policy. It prints a text report to the log. A high or
 critical finding fails the step.
 
-**Contents**
+## Contents
 
 - [Quick start](#quick-start)
 - [Recipes](#recipes)
