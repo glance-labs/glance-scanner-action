@@ -96,8 +96,8 @@ jobs:
 ```
 
 With the default `format: text`, the action scans twice. The first run writes
-the readable report to the log. The second writes `glance-surfaces.sarif` for
-the upload. It runs with your `extra-args`, so a flag SARIF refuses, such as
+the readable report to the log. The second writes `$RUNNER_TEMP/glance-surfaces.sarif`
+for the upload. It runs with your `extra-args`, so a flag SARIF refuses, such as
 `--evidence`, stops it. The action skips the upload in three cases:
 
 - A pull request from a fork or a Dependabot run, with a notice. GitHub gives
@@ -220,7 +220,7 @@ replaces the alerts from the one before.
 | `policy` | `''` | `balanced` or `strict`. `surfaces` only. Empty uses the scanner default, `balanced`. |
 | `fail-on` | `''` | Lowest severity that fails the step: `critical`, `high`, `medium`, `low` (`analyze` only) or `none`. Empty uses the scanner default, `high`. |
 | `format` | `text` | `text` prints the report to the log. `json` and `sarif` write it to `output`. |
-| `output` | `''` | File to write the report to. Defaults to `glance-<scan-type>.<format>` for `json` and `sarif`, and to the log for `text`. |
+| `output` | `''` | File to write the report to, inside the workspace or `$RUNNER_TEMP`. Defaults to `$RUNNER_TEMP/glance-<scan-type>.<format>` for `json` and `sarif`, and to the log for `text`. |
 | `upload-sarif` | `false` | Upload a SARIF report to GitHub code scanning. Needs `security-events: write`. The action skips the upload on pull requests from forks and on Dependabot runs. |
 | `sarif-category` | `''` | SARIF run category. Set it when one workflow scans several directories with the same `scan-type`. |
 | `evidence` | `false` | Include matched text in a text or JSON report. `surfaces` only. |

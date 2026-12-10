@@ -24,6 +24,8 @@ licensed.
 - Test the action as `uses: $/`, not `./`. The lockfile can't cover `./`.
 - Scanner output comes from the scanned tree. Keep it inside the
   `::stop-commands::` wrapper so it cannot run workflow commands.
+- Write files only inside the workspace or `$RUNNER_TEMP`, and never through a
+  symlink. The scanned tree can plant one.
 - Pass inputs to glance-scanner as flags. Don't validate scanner flags here: the
   scanner rejects a bad one with exit 2. If its error is unclear, fix it there.
 - Never upload to code scanning from CI or tests. `tests/entrypoint.test.sh`

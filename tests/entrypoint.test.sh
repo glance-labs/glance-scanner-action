@@ -21,7 +21,7 @@ scan() {
     INPUT_FORMAT=text INPUT_OUTPUT= INPUT_UPLOAD_SARIF=true INPUT_SARIF_CATEGORY= INPUT_EVIDENCE=false \
     INPUT_BASELINE= INPUT_IGNORE_TREE_CONFIG=false INPUT_ALLOW_INCOMPLETE=false INPUT_EXCLUDE= \
     INPUT_EXTRA_ARGS= INPUT_VERSION= INPUT_SEMGREP_VERSION=1.189.0 UPLOAD_BLOCKED= \
-    "$@" bash entrypoint.sh) > "$tmp/log" 2>&1
+    "$@" bash entrypoint.sh) > "$tmp/log" 2>&1 || true # the outputs carry the result
 }
 
 # Usage: expect KEY VALUE
@@ -39,11 +39,11 @@ expect() {
 scan "complete scan uploads"
 expect exit-code 1
 expect upload true
-expect sarif-file glance-surfaces.sarif
+expect sarif-file "$tmp/runner/glance-surfaces.sarif"
 
 scan "format sarif uploads its own report" INPUT_FORMAT=sarif INPUT_OUTPUT=
 expect upload true
-expect sarif-file glance-surfaces.sarif
+expect sarif-file "$tmp/runner/glance-surfaces.sarif"
 
 scan "a blocked token skips the upload" "UPLOAD_BLOCKED=A Dependabot run cannot write to code scanning."
 expect exit-code 1
@@ -64,6 +64,18 @@ expect upload false
 scan "upload-sarif off writes no SARIF" INPUT_UPLOAD_SARIF=false
 expect upload false
 expect sarif-file ""
+
+ln -s "$tmp/victim.json" "$tmp/runner/link.json"
+scan "a symlinked output is refused" INPUT_FORMAT=json INPUT_OUTPUT="$tmp/runner/link.json"
+expect exit-code 2
+[ ! -e "$tmp/victim.json" ] || expect victim-written no
+
+scan "an output outside the workspace is refused" INPUT_FORMAT=json INPUT_OUTPUT="$tmp/elsewhere.json"
+expect exit-code 2
+
+scan "a newline in output is refused" INPUT_FORMAT=json INPUT_OUTPUT=$'a.json\nupload=true'
+expect exit-code 2
+expect upload ""
 
 [ "$failures" -eq 0 ] || {
   echo "$failures check(s) failed"

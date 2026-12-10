@@ -10,6 +10,8 @@ fail() {
   exit 2
 }
 
+# A newline in output would let it write extra step outputs, such as upload=true.
+[[ "$INPUT_OUTPUT" != *$'\n'* ]] || fail "output must be one line"
 case "$INPUT_FORMAT" in text | json | sarif) ;; *) fail "format must be text, json or sarif, got '$INPUT_FORMAT'" ;; esac
 
 # Install outside the workspace. Inside it, npm would prefer a glance-scanner or
@@ -59,20 +61,36 @@ esac
 # Report text comes from the scanned tree. Pausing workflow commands stops a file
 # name or line in it from being read as ::error:: or ::add-mask::.
 token=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')
+# stderr joins stdout before stdout moves to the file, so both reach the log on
+# one stream, after the pause marker.
 run() {
   local out=$1
   shift
   echo "::stop-commands::$token"
   set +e
-  "$glance" "$@" > "$out"
+  # shellcheck disable=SC2069
+  "$glance" "$@" 2>&1 > "$out"
   local code=$?
   set -e
   echo "::$token::"
   return "$code"
 }
 
+# The scanned tree can commit a symlink where a report goes, to make the action
+# overwrite a file outside the workspace. Default reports go to $RUNNER_TEMP,
+# which the tree can't reach, and a chosen output must resolve inside.
+default_file="$RUNNER_TEMP/glance-$INPUT_SCAN_TYPE"
 report=$INPUT_OUTPUT
-[ -n "$report" ] || [ "$INPUT_FORMAT" = text ] || report="glance-$INPUT_SCAN_TYPE.$INPUT_FORMAT"
+if [ -n "$report" ]; then
+  [ ! -L "$report" ] || fail "output $report is a symlink. The action doesn't write through one."
+  report_dir=$(cd "$(dirname "$report")" 2> /dev/null && pwd -P) || fail "the directory for output $report doesn't exist"
+  case "$report_dir/" in
+    "$(cd "$GITHUB_WORKSPACE" && pwd -P)/"* | "$(cd "$RUNNER_TEMP" && pwd -P)/"*) ;;
+    *) fail "output $report resolves outside the workspace and \$RUNNER_TEMP" ;;
+  esac
+elif [ "$INPUT_FORMAT" != text ]; then
+  report="$default_file.$INPUT_FORMAT"
+fi
 
 code=0
 run "${report:-/dev/stdout}" "${scan_args[@]}" || code=$?
@@ -85,7 +103,7 @@ if [ "$INPUT_FORMAT" = sarif ]; then
 elif [ "$INPUT_UPLOAD_SARIF" = true ]; then
   # A second run, because a SARIF report has no text for the log. Its exit code
   # only decides the upload; the first run's decides the step.
-  sarif="glance-$INPUT_SCAN_TYPE.sarif"
+  sarif="$default_file.sarif"
   sarif_code=0
   run "$sarif" "${args[@]}" "${sarif_args[@]}" --fail-on none || sarif_code=$?
 fi
