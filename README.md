@@ -2,9 +2,9 @@
 
 <h1>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/glance-scanner-logo-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/glance-scanner-logo-light.svg">
-  <img src="docs/assets/glance-scanner-logo-light.svg" alt="Glance scanner" width="300">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/glance-labs/glance-scanner/main/docs/assets/glance-scanner-logo-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/glance-labs/glance-scanner/main/docs/assets/glance-scanner-logo-light.svg">
+  <img src="https://raw.githubusercontent.com/glance-labs/glance-scanner/main/docs/assets/glance-scanner-logo-light.svg" alt="Glance scanner" width="300">
 </picture>
 <br>
 glance-scanner-action
