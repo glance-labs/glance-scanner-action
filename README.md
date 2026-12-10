@@ -221,7 +221,7 @@ replaces the alerts from the one before.
 | `policy` | `''` | `balanced` or `strict`. `surfaces` only. Empty uses the scanner default, `balanced`. |
 | `fail-on` | `''` | Lowest severity that fails the step: `critical`, `high`, `medium`, `low` (`analyze` only) or `none`. Empty uses the scanner default, `high`. |
 | `format` | `text` | `text` prints the report to the log. `json` and `sarif` write it to `output`. |
-| `output` | `''` | File to write the report to, inside the workspace or `$RUNNER_TEMP`. Defaults to `$RUNNER_TEMP/glance-<scan-type>.<format>` for `json` and `sarif`, and to the log for `text`. |
+| `output` | `''` | File to write the report to. Defaults to `$RUNNER_TEMP/glance-<scan-type>.<format>` for `json` and `sarif`, and to the log for `text`. |
 | `upload-sarif` | `false` | Upload a SARIF report to GitHub code scanning. Needs `security-events: write`. The action skips the upload on pull requests from forks and on Dependabot runs. |
 | `sarif-category` | `''` | SARIF run category. Set it when one workflow scans several directories with the same `scan-type`. |
 | `evidence` | `false` | Include matched text in a text or JSON report. `surfaces` only. |

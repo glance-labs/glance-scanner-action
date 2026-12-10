@@ -71,8 +71,7 @@ example:
   installed (a planted `node_modules`, `.npmrc`, or `package.json`)
 - text from the scanned repository runs as a workflow command, such as
   `::add-mask::`, `::set-env::`, or `::error::`, or sets a step output
-- the action writes outside the workspace and `$RUNNER_TEMP`, for instance by
-  following a symlink the repository commits
+- the action writes a report through a symlink the scanned repository commits
 - the action exposes the workflow's `GITHUB_TOKEN`, or uses it for more than
   the SARIF upload
 - an input value runs as shell code, or reaches the scanner as a flag the

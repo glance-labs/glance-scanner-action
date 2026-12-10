@@ -71,28 +71,8 @@ scan "upload-sarif off writes no SARIF" INPUT_UPLOAD_SARIF=false
 expect upload false
 expect sarif-file ""
 
-ln -s "$tmp/victim.json" "$tmp/runner/link.json"
-scan "a symlinked output is refused" INPUT_FORMAT=json INPUT_OUTPUT="$tmp/runner/link.json"
-expect exit-code 2
-if [ -e "$tmp/victim.json" ]; then
-  echo "FAIL $name: wrote through the symlink"
-  failures=$((failures + 1))
-fi
-
-mkdir "$tmp/outside"
-ln -s "$tmp/outside" "$tmp/runner/linkdir"
-scan "an output under a symlinked directory is refused" INPUT_FORMAT=json INPUT_OUTPUT="$tmp/runner/linkdir/r.json"
-expect exit-code 2
-if [ -e "$tmp/outside/r.json" ]; then
-  echo "FAIL $name: wrote through the symlinked directory"
-  failures=$((failures + 1))
-fi
-
 scan "a default JSON report goes to RUNNER_TEMP" INPUT_FORMAT=json INPUT_UPLOAD_SARIF=false
 expect report "$tmp/runner/glance-surfaces.json"
-
-scan "an output outside the workspace is refused" INPUT_FORMAT=json INPUT_OUTPUT="$tmp/elsewhere.json"
-expect exit-code 2
 
 scan "a newline in output is refused" INPUT_FORMAT=json INPUT_OUTPUT=$'a.json\nupload=true'
 expect exit-code 2

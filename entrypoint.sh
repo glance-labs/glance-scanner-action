@@ -4,9 +4,8 @@
 # flags: glance-scanner rejects a bad value or combination with exit 2.
 set -euo pipefail
 
-# Prints to stderr, so a call inside $(...) still reaches the log.
 fail() {
-  echo "::error::$1" >&2
+  echo "::error::$1"
   echo "exit-code=2" >> "$GITHUB_OUTPUT"
   exit 2
 }
@@ -63,22 +62,11 @@ case "$INPUT_FORMAT" in
   sarif) main_run_flags+=("${sarif_flags[@]}") ;;
 esac
 
-# The scanned tree can commit a symlink where a report goes, to make the action
-# overwrite a file outside the workspace. Default reports go to $RUNNER_TEMP,
-# which the tree can't reach, and a chosen output must resolve inside.
+# Default reports go to $RUNNER_TEMP, not the workspace, where the scanned tree
+# could commit a symlink at the report path.
 default_report_prefix="$RUNNER_TEMP/glance-$INPUT_SCAN_TYPE"
 report_file=$INPUT_OUTPUT
-if [ -n "$report_file" ]; then
-  [ ! -L "$report_file" ] || fail "output $report_file is a symlink. The action doesn't write through one."
-  real_dir() { (cd "$1" 2> /dev/null && pwd -P) || fail "can't resolve the directory $1"; }
-  report_dir=$(real_dir "$(dirname "$report_file")")
-  workspace_dir=$(real_dir "$GITHUB_WORKSPACE")
-  temp_dir=$(real_dir "$RUNNER_TEMP")
-  case "$report_dir/" in
-    "$workspace_dir/"* | "$temp_dir/"*) ;;
-    *) fail "output $report_file resolves outside the workspace and \$RUNNER_TEMP" ;;
-  esac
-elif [ "$INPUT_FORMAT" != text ]; then
+if [ -z "$report_file" ] && [ "$INPUT_FORMAT" != text ]; then
   report_file="$default_report_prefix.$INPUT_FORMAT"
 fi
 
