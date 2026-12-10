@@ -152,18 +152,19 @@ them at full severity.
 ### JSON report as an artifact
 
 ```yaml
-      - uses: glance-labs/glance-scanner-action@v1
+      - id: glance
+        uses: glance-labs/glance-scanner-action@v1
         with:
           format: json
-          output: glance-surfaces.json
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: glance-surfaces
-          path: glance-surfaces.json
+          path: ${{ steps.glance.outputs.report }}
 ```
 
-The `if:` keeps the upload running when the scan step fails on findings.
+The report goes to `$RUNNER_TEMP`, and the `report` output gives its path. The
+`if:` keeps the upload running when the scan step fails on findings.
 
 ### Pull requests from untrusted contributors
 
