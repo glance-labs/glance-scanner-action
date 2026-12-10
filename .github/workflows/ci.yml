@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: pre-commit
+        run: pipx run pre-commit==4.7.0 run --all-files --show-diff-on-failure
+
+  # The action with its defaults, on this repository. .glance/baseline.yml
+  # covers the fixtures, so a new finding anywhere else fails the job.
+  self-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Clean tree passes
+        uses: ./
+        with:
+          dir: tests/fixtures/clean
+
+      - name: Findings fail the step
+        id: dirty
+        continue-on-error: true
+        uses: ./
+        with:
+          dir: tests/fixtures/dirty
+
+      - name: fail-on none passes on findings
+        id: none
+        uses: ./
+        with:
+          dir: tests/fixtures/dirty
+          fail-on: none
+
+      - name: SARIF report
+        id: sarif
+        uses: ./
+        with:
+          dir: tests/fixtures/dirty
+          format: sarif
+          sarif-category: ci/dirty
+          fail-on: none
+
+      - name: JSON report with a version override
+        id: json
+        uses: ./
+        with:
+          dir: tests/fixtures/dirty
+          format: json
+          output: dirty.json
+          version: 3.0.0
+          fail-on: none
+
+      - name: analyze finds code issues
+        id: analyze
+        continue-on-error: true
+        uses: ./
+        with:
+          scan-type: analyze
+          dir: tests/fixtures/code
+
+      - name: Invalid input fails
+        id: invalid
+        continue-on-error: true
+        uses: ./
+        with:
+          policy: lenient
+
+      - name: Check outcomes
+        env:
+          DIRTY: ${{ steps.dirty.outcome }}/${{ steps.dirty.outputs.exit-code }}
+          NONE: ${{ steps.none.outputs.exit-code }}
+          SARIF: ${{ steps.sarif.outputs.sarif-file }}
+          JSON: ${{ steps.json.outputs.report }}
+          ANALYZE: ${{ steps.analyze.outcome }}/${{ steps.analyze.outputs.exit-code }}
+          INVALID: ${{ steps.invalid.outcome }}
+        run: |
+          set -x
+          [ "$DIRTY" = failure/1 ]
+          [ "$NONE" = 0 ]
+          [ "$SARIF" = glance-surfaces.sarif ]
+          jq -e '.runs[0].automationDetails.id == "ci/dirty" and (.runs[0].results | length) == 2' "$SARIF"
+          [ "$JSON" = dirty.json ]
+          jq -e '.engine_version == "3.0.0" and (.findings | length) == 2' "$JSON"
+          [ "$ANALYZE" = failure/1 ]
+          [ "$INVALID" = failure ]

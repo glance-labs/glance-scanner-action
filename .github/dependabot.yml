@@ -1,0 +1,26 @@
+version: 2
+
+updates:
+  # Covers action.yml at the root as well as the workflows.
+  - directory: /
+    package-ecosystem: github-actions
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+    groups:
+      github-actions:
+        patterns: ['*']
+        update-types: [minor, patch]
+
+  # Bumps the glance-scanner version the action installs by default.
+  - directory: /
+    package-ecosystem: npm
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build

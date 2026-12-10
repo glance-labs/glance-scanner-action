@@ -1,0 +1,9 @@
+# The CI self-scan runs the action on this repository with its defaults.
+# These findings are the test fixtures, planted on purpose.
+findings:
+  - id: "630cec6e"
+    category: piped_remote_shell
+    reason: Test fixture for the action's failing-scan path
+  - id: "89ce73c7"
+    category: unpinned_remote_exec
+    reason: Test fixture for the action's failing-scan path
