@@ -16,7 +16,12 @@ licensed.
 
 ## Rules
 
-- Pin every `uses:` to a full commit SHA with a version comment.
+- In `action.yml`, pin every `uses:` to a full commit SHA with a version
+  comment. Callers' lockfiles don't cover it.
+- In workflows, reference actions by tag. After adding a workflow or changing a
+  `uses:`, run `gh actions-lock` and commit `.github/workflows/actions.lock`.
+  Never edit the lockfile by hand.
+- Test the action as `uses: $/`, not `./`. The lockfile can't cover `./`.
 - Scanner output comes from the scanned tree. Keep it inside the
   `::stop-commands::` wrapper so it cannot run workflow commands.
 - Run `pre-commit run --all-files` before committing. CI runs the same hooks.

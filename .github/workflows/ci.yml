@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: pre-commit
@@ -30,41 +30,41 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: ./
+      - uses: $/
 
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Clean tree passes
-        uses: ./
+        uses: $/
         with:
           dir: tests/fixtures/clean
 
       - name: Findings fail the step
         id: dirty
         continue-on-error: true
-        uses: ./
+        uses: $/
         with:
           dir: tests/fixtures/dirty
 
       - name: fail-on none passes on findings
         id: none
-        uses: ./
+        uses: $/
         with:
           dir: tests/fixtures/dirty
           fail-on: none
 
       - name: SARIF report
         id: sarif
-        uses: ./
+        uses: $/
         with:
           dir: tests/fixtures/dirty
           format: sarif
@@ -73,7 +73,7 @@ jobs:
 
       - name: JSON report with a version override
         id: json
-        uses: ./
+        uses: $/
         with:
           dir: tests/fixtures/dirty
           format: json
@@ -84,7 +84,7 @@ jobs:
       - name: analyze finds code issues
         id: analyze
         continue-on-error: true
-        uses: ./
+        uses: $/
         with:
           scan-type: analyze
           dir: tests/fixtures/code
@@ -92,7 +92,7 @@ jobs:
       - name: Invalid input fails
         id: invalid
         continue-on-error: true
-        uses: ./
+        uses: $/
         with:
           policy: lenient
 
