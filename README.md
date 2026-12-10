@@ -305,8 +305,10 @@ gh release create v1.2.3 --target main --generate-notes
 git fetch --tags && git tag -f v1 v1.2.3 && git push -f origin v1
 ```
 
-To list a release on the GitHub Marketplace, edit it in the browser and tick
-**Publish this Action to the GitHub Marketplace**. The API can't do this step.
+Then edit the release in the browser, tick **Publish this Action to the GitHub
+Marketplace**, and click **Update release**. Do this for every release: the
+Marketplace listing shows the last release published this way, and the API
+can't publish one.
 
 ## License
 
