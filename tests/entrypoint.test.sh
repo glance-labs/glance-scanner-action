@@ -21,7 +21,7 @@ scan() {
     INPUT_FORMAT=text INPUT_OUTPUT= INPUT_UPLOAD_SARIF=true INPUT_SARIF_CATEGORY= INPUT_EVIDENCE=false \
     INPUT_BASELINE= INPUT_IGNORE_TREE_CONFIG=false INPUT_ALLOW_INCOMPLETE=false INPUT_EXCLUDE= \
     INPUT_EXTRA_ARGS= INPUT_VERSION= INPUT_SEMGREP_VERSION=1.189.0 UPLOAD_BLOCKED= \
-    "$@" bash entrypoint.sh) > "$tmp/log" 2>&1 || true # the outputs carry the result
+    "$@" bash entrypoint.sh) > "$tmp/log" 2> "$tmp/err" || true # the outputs carry the result
 }
 
 # Usage: expect KEY VALUE
@@ -31,7 +31,7 @@ expect() {
     echo "ok   $name: $1=$2"
   else
     echo "FAIL $name: $1=$actual, expected $2"
-    sed 's/^/     | /' "$tmp/log"
+    cat "$tmp/log" "$tmp/err" | sed 's/^/     | /'
     failures=$((failures + 1))
   fi
 }
@@ -56,6 +56,12 @@ expect upload false
 scan "an incomplete scan skips the upload" INPUT_DIR="$tmp/broken"
 expect exit-code 2
 expect upload false
+# The scanner's stderr carries text from the scanned tree, so it must reach the
+# log on stdout, inside the pause: after ::stop-commands::, before the token.
+if ! awk '/^::stop-commands::/ {open = 1} /^scan incomplete:/ && open {found = 1} /^::[0-9a-f]+::$/ {open = 0} END {exit !found}' "$tmp/log"; then
+  echo "FAIL $name: scanner stderr appeared outside the paused block"
+  failures=$((failures + 1))
+fi
 
 scan "allow-incomplete still skips the upload" INPUT_DIR="$tmp/broken" INPUT_ALLOW_INCOMPLETE=true
 expect exit-code 0
@@ -68,7 +74,22 @@ expect sarif-file ""
 ln -s "$tmp/victim.json" "$tmp/runner/link.json"
 scan "a symlinked output is refused" INPUT_FORMAT=json INPUT_OUTPUT="$tmp/runner/link.json"
 expect exit-code 2
-[ ! -e "$tmp/victim.json" ] || expect victim-written no
+if [ -e "$tmp/victim.json" ]; then
+  echo "FAIL $name: wrote through the symlink"
+  failures=$((failures + 1))
+fi
+
+mkdir "$tmp/outside"
+ln -s "$tmp/outside" "$tmp/runner/linkdir"
+scan "an output under a symlinked directory is refused" INPUT_FORMAT=json INPUT_OUTPUT="$tmp/runner/linkdir/r.json"
+expect exit-code 2
+if [ -e "$tmp/outside/r.json" ]; then
+  echo "FAIL $name: wrote through the symlinked directory"
+  failures=$((failures + 1))
+fi
+
+scan "a default JSON report goes to RUNNER_TEMP" INPUT_FORMAT=json INPUT_UPLOAD_SARIF=false
+expect report "$tmp/runner/glance-surfaces.json"
 
 scan "an output outside the workspace is refused" INPUT_FORMAT=json INPUT_OUTPUT="$tmp/elsewhere.json"
 expect exit-code 2
