@@ -1,4 +1,4 @@
-# glance-labs/scanner-action
+# glance-labs/glance-scanner-action
 
 This action runs [glance-scanner](https://github.com/glance-labs/glance-scanner)
 in a GitHub Actions workflow. It scans a repository's agent surfaces, such as
@@ -28,11 +28,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: glance-labs/scanner-action@v1
+      - uses: glance-labs/glance-scanner-action@v1
 ```
 
 Pin the action to a full commit SHA, with the version in a comment, such as
-`glance-labs/scanner-action@<sha> # v1.0.0`. Anyone with push access can move a
+`glance-labs/glance-scanner-action@<sha> # v1.0.0`. Anyone with push access can move a
 tag, but a SHA always names the same code. Dependabot's `github-actions`
 ecosystem updates the SHA and the comment together.
 
@@ -61,7 +61,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: glance-labs/scanner-action@v1
+      - uses: glance-labs/glance-scanner-action@v1
         with:
           upload-sarif: true
 ```
@@ -93,7 +93,7 @@ the `surfaces` result.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: glance-labs/scanner-action@v1
+      - uses: glance-labs/glance-scanner-action@v1
         with:
           scan-type: analyze
           exclude: |
@@ -113,7 +113,7 @@ fenced code block or a finding only in a skill's test files. `strict` reports
 them at full severity.
 
 ```yaml
-      - uses: glance-labs/scanner-action@v1
+      - uses: glance-labs/glance-scanner-action@v1
         with:
           policy: strict
 ```
@@ -121,7 +121,7 @@ them at full severity.
 ### JSON report as an artifact
 
 ```yaml
-      - uses: glance-labs/scanner-action@v1
+      - uses: glance-labs/glance-scanner-action@v1
         with:
           format: json
           output: glance-surfaces.json
@@ -150,7 +150,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: glance-labs/scanner-action@v1
+      - uses: glance-labs/glance-scanner-action@v1
         with:
           ignore-tree-config: true
 ```
@@ -167,12 +167,12 @@ same `scan-type`, give each its own `sarif-category`. Otherwise each upload
 replaces the alerts from the one before.
 
 ```yaml
-      - uses: glance-labs/scanner-action@v1
+      - uses: glance-labs/glance-scanner-action@v1
         with:
           dir: services/api
           upload-sarif: true
           sarif-category: glance/api
-      - uses: glance-labs/scanner-action@v1
+      - uses: glance-labs/glance-scanner-action@v1
         if: ${{ !cancelled() }}
         with:
           dir: services/web
