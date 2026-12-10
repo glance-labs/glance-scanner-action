@@ -21,7 +21,7 @@ scan() {
     INPUT_FORMAT=text INPUT_OUTPUT= INPUT_UPLOAD_SARIF=true INPUT_SARIF_CATEGORY= INPUT_EVIDENCE=false \
     INPUT_BASELINE= INPUT_IGNORE_TREE_CONFIG=false INPUT_ALLOW_INCOMPLETE=false INPUT_EXCLUDE= \
     INPUT_EXTRA_ARGS= INPUT_VERSION= INPUT_SEMGREP_VERSION=1.189.0 UPLOAD_BLOCKED= \
-    "$@" bash entrypoint.sh) > "$tmp/log" 2>&1
+    "$@" bash entrypoint.sh) > "$tmp/log" 2> "$tmp/err" || true # the outputs carry the result
 }
 
 # Usage: expect KEY VALUE
@@ -31,7 +31,7 @@ expect() {
     echo "ok   $name: $1=$2"
   else
     echo "FAIL $name: $1=$actual, expected $2"
-    sed 's/^/     | /' "$tmp/log"
+    cat "$tmp/log" "$tmp/err" | sed 's/^/     | /'
     failures=$((failures + 1))
   fi
 }
@@ -39,11 +39,11 @@ expect() {
 scan "complete scan uploads"
 expect exit-code 1
 expect upload true
-expect sarif-file glance-surfaces.sarif
+expect sarif-file "$tmp/runner/glance-surfaces.sarif"
 
 scan "format sarif uploads its own report" INPUT_FORMAT=sarif INPUT_OUTPUT=
 expect upload true
-expect sarif-file glance-surfaces.sarif
+expect sarif-file "$tmp/runner/glance-surfaces.sarif"
 
 scan "a blocked token skips the upload" "UPLOAD_BLOCKED=A Dependabot run cannot write to code scanning."
 expect exit-code 1
@@ -56,6 +56,12 @@ expect upload false
 scan "an incomplete scan skips the upload" INPUT_DIR="$tmp/broken"
 expect exit-code 2
 expect upload false
+# The scanner's stderr carries text from the scanned tree, so it must reach the
+# log on stdout, inside the pause: after ::stop-commands::, before the token.
+if ! awk '/^::stop-commands::/ {open = 1} /^scan incomplete:/ && open {found = 1} /^::[0-9a-f]+::$/ {open = 0} END {exit !found}' "$tmp/log"; then
+  echo "FAIL $name: scanner stderr appeared outside the paused block"
+  failures=$((failures + 1))
+fi
 
 scan "allow-incomplete still skips the upload" INPUT_DIR="$tmp/broken" INPUT_ALLOW_INCOMPLETE=true
 expect exit-code 0
@@ -64,6 +70,13 @@ expect upload false
 scan "upload-sarif off writes no SARIF" INPUT_UPLOAD_SARIF=false
 expect upload false
 expect sarif-file ""
+
+scan "a default JSON report goes to RUNNER_TEMP" INPUT_FORMAT=json INPUT_UPLOAD_SARIF=false
+expect report "$tmp/runner/glance-surfaces.json"
+
+scan "a newline in output is refused" INPUT_FORMAT=json INPUT_OUTPUT=$'a.json\nupload=true'
+expect exit-code 2
+expect upload ""
 
 [ "$failures" -eq 0 ] || {
   echo "$failures check(s) failed"

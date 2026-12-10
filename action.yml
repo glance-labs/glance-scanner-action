@@ -27,7 +27,7 @@ inputs:
     required: false
     default: text
   output:
-    description: File to write the report to. Defaults to `glance-<scan-type>.<format>` for `json` and `sarif`, and to the log for `text`.
+    description: File to write the report to. Defaults to `$RUNNER_TEMP/glance-<scan-type>.<format>` for `json` and `sarif`, and to the log for `text`.
     required: false
     default: ''
   upload-sarif:

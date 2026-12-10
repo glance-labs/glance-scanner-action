@@ -26,7 +26,7 @@ jobs:
 
   # The action with its defaults, on this repository. .glance/baseline.yml
   # covers the fixtures, so a new finding anywhere else fails the job.
-  # macOS too: the script needs bash 4 or later, which macOS lacks as /bin/bash.
+  # macOS too: its /bin/bash is 3.2, which the script must stay compatible with.
   self-scan:
     strategy:
       matrix:
