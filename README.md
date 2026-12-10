@@ -97,12 +97,14 @@ jobs:
 
 With the default `format: text`, the action scans twice. The first run writes
 the readable report to the log. The second writes `glance-surfaces.sarif` for
-the upload. The action skips the upload in two cases:
+the upload. It runs with your `extra-args`, so a flag SARIF refuses, such as
+`--evidence`, stops it. The action skips the upload in three cases:
 
-- A pull request from a fork, with a notice. GitHub doesn't give it write
-  access to code scanning.
+- A pull request from a fork or a Dependabot run, with a notice. GitHub gives
+  both a read-only token.
 - An incomplete scan, with a warning. Uploading a partial scan closes the open
   alerts for every file it skipped.
+- A SARIF run that wrote no report, with a warning. Its error is in the log.
 
 For what the SARIF report holds, see
 [Upload to GitHub code scanning](https://github.com/glance-labs/glance-scanner#upload-to-github-code-scanning).
@@ -215,13 +217,13 @@ replaces the alerts from the one before.
 | --- | --- | --- |
 | `scan-type` | `surfaces` | `surfaces` scans agent surfaces. `analyze` scans code with semgrep and npm audit. |
 | `dir` | `.` | Directory to scan, relative to the workspace. |
-| `policy` | `balanced` | `balanced` or `strict`. `surfaces` only. |
-| `fail-on` | `high` | Lowest severity that fails the step: `critical`, `high`, `medium`, `low` (`analyze` only) or `none`. |
+| `policy` | `''` | `balanced` or `strict`. `surfaces` only. Empty uses the scanner default, `balanced`. |
+| `fail-on` | `''` | Lowest severity that fails the step: `critical`, `high`, `medium`, `low` (`analyze` only) or `none`. Empty uses the scanner default, `high`. |
 | `format` | `text` | `text` prints the report to the log. `json` and `sarif` write it to `output`. |
 | `output` | `''` | File to write the report to. Defaults to `glance-<scan-type>.<format>` for `json` and `sarif`, and to the log for `text`. |
-| `upload-sarif` | `false` | Upload a SARIF report to GitHub code scanning. Needs `security-events: write`. The action skips the upload on pull requests from forks. |
+| `upload-sarif` | `false` | Upload a SARIF report to GitHub code scanning. Needs `security-events: write`. The action skips the upload on pull requests from forks and on Dependabot runs. |
 | `sarif-category` | `''` | SARIF run category. Set it when one workflow scans several directories with the same `scan-type`. |
-| `evidence` | `false` | Include matched text in the report. `surfaces` only, and never in SARIF. |
+| `evidence` | `false` | Include matched text in a text or JSON report. `surfaces` only. |
 | `baseline` | `''` | Baseline file to read instead of `.glance/baseline.yml` in the scanned directory. `surfaces` only. |
 | `ignore-tree-config` | `false` | Ignore `.glance/baseline.yml` and `.glance/allow.yml` in the scanned tree, so a pull request cannot hide its own findings. |
 | `allow-incomplete` | `false` | When part of the scan did not run, decide pass or fail on findings alone instead of exiting 2. |
@@ -230,7 +232,7 @@ replaces the alerts from the one before.
 | `version` | `''` | glance-scanner version to install, such as `3.0.0`. Empty installs the version locked in this action. |
 | `semgrep-version` | `1.189.0` | semgrep version to install for `analyze` when the runner has none. |
 
-The action checks each input. A bad value fails the step with exit code 2.
+The action passes inputs to glance-scanner as flags. glance-scanner rejects a bad value, or a flag that doesn't fit the `scan-type`, such as `exclude` on `surfaces`. The step then fails with exit code 2 and the scanner's error.
 Inputs reach the script through environment variables, never through `${{ }}`
 in a shell line. The action wraps the scanner's output in `::stop-commands::`.
 A file name or line from the scanned tree then can't run as a workflow command,
