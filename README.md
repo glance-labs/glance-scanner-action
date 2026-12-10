@@ -264,10 +264,27 @@ see [Exit codes](https://github.com/glance-labs/glance-scanner#exit-codes).
 pre-commit run --all-files
 ```
 
-That runs actionlint, shellcheck, shfmt, zizmor and codespell, plus the
-standard file checks. CI runs the same hooks.
+That runs actionlint, zizmor, shellcheck, shfmt, codespell, and markdownlint.
+It also checks `action.yml`, the workflows, and `dependabot.yml` against their
+schemas, plus the standard file checks. CI runs the same hooks.
 
-CI tests the action with `uses: ./` against the trees in `tests/fixtures`: a
+Workflows reference actions by tag. `.github/workflows/actions.lock` pins each
+tag to a commit, and CI fails when a `uses:` isn't locked or a locked tag has
+moved. After you add a workflow or change a `uses:`, run `gh actions-lock` and
+commit the lockfile. Install the extension with
+`gh extension install github/gh-actions-lock --pin v0.5.1`.
+
+`action.yml` pins its actions to full commit SHAs instead. A caller's lockfile
+doesn't cover them.
+
+Other CI checks:
+
+- **Secret scanning:** TruffleHog checks each pull request's commits. Only a
+  secret it verifies with its issuer fails the job.
+- **CodeQL:** analyzes the workflows and `action.yml`.
+
+CI tests the action with `uses: $/` against the trees in `tests/fixtures`. A
+`$/` reference runs the action at the workflow's own commit. The trees are a
 clean tree, a tree with planted findings, code for `analyze`, and a bad input.
 A self-scan job also runs the action with its defaults on this repository.
 `.glance/baseline.yml` lists the planted fixture findings, so any other finding
