@@ -1,4 +1,16 @@
-# glance-labs/glance-scanner-action
+<div align="center">
+
+<h1>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/glance-labs/glance-scanner/main/docs/assets/glance-scanner-logo-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/glance-labs/glance-scanner/main/docs/assets/glance-scanner-logo-light.svg">
+  <img src="https://raw.githubusercontent.com/glance-labs/glance-scanner/main/docs/assets/glance-scanner-logo-light.svg" alt="Glance scanner" width="300">
+</picture>
+<br>
+glance-scanner-action
+</h1>
+
+</div>
 
 This action runs [glance-scanner](https://github.com/glance-labs/glance-scanner)
 in a GitHub Actions workflow. It scans a repository's agent surfaces, such as
@@ -7,6 +19,23 @@ skills, MCP configs, hooks, and instruction files. It can also scan the code.
 By default, the action runs `glance-scanner surfaces` on the repository root
 with the `balanced` policy. It prints a text report to the log. A high or
 critical finding fails the step.
+
+## Contents
+
+- [Quick start](#quick-start)
+- [Recipes](#recipes)
+  - [Upload to code scanning](#upload-to-code-scanning)
+  - [Add an `analyze` job](#add-an-analyze-job)
+  - [Strict policy](#strict-policy)
+  - [JSON report as an artifact](#json-report-as-an-artifact)
+  - [Pull requests from untrusted contributors](#pull-requests-from-untrusted-contributors)
+  - [A subdirectory or a monorepo](#a-subdirectory-or-a-monorepo)
+- [Inputs](#inputs)
+- [Outputs](#outputs)
+- [Exit codes](#exit-codes)
+- [Development](#development)
+- [Releasing](#releasing)
+- [License](#license)
 
 ## Quick start
 
