@@ -287,7 +287,9 @@ Other CI checks:
 
 CI tests the action with `uses: $/` against the trees in `tests/fixtures`. A
 `$/` reference runs the action at the workflow's own commit. The trees are a
-clean tree, a tree with planted findings, code for `analyze`, and a bad input.
+clean tree, a tree with planted findings, and code for `analyze`. CI also builds
+a baselined tree and a broken one. `tests/entrypoint.test.sh` checks the SARIF
+upload decision and the output path guards without uploading anything.
 A self-scan job also runs the action with its defaults on this repository.
 `.glance/baseline.yml` lists the planted fixture findings, so any other finding
 fails that job.

@@ -97,15 +97,13 @@ run "${report:-/dev/stdout}" "${scan_args[@]}" || code=$?
 [ -z "$report" ] || echo "Report written to $report"
 
 sarif=""
-sarif_code=$code
 if [ "$INPUT_FORMAT" = sarif ]; then
   sarif=$report
 elif [ "$INPUT_UPLOAD_SARIF" = true ]; then
   # A second run, because a SARIF report has no text for the log. Its exit code
   # only decides the upload; the first run's decides the step.
   sarif="$default_file.sarif"
-  sarif_code=0
-  run "$sarif" "${args[@]}" "${sarif_args[@]}" --fail-on none || sarif_code=$?
+  run "$sarif" "${args[@]}" "${sarif_args[@]}" --fail-on none || true
 fi
 
 upload=false
@@ -113,7 +111,7 @@ if [ "$INPUT_UPLOAD_SARIF" = true ]; then
   if [ -n "$UPLOAD_BLOCKED" ]; then
     echo "::notice::SARIF not uploaded. $UPLOAD_BLOCKED"
   elif ! node -e 'JSON.parse(require("fs").readFileSync(process.argv[1]))' "$sarif" 2> /dev/null; then
-    echo "::warning::SARIF not uploaded. The SARIF run exited $sarif_code without a report; its error is above."
+    echo "::warning::SARIF not uploaded. The SARIF run wrote no report; its error is above."
   elif ! node -e 'process.exit(JSON.parse(require("fs").readFileSync(process.argv[1])).runs[0].invocations[0].executionSuccessful ? 0 : 1)' "$sarif"; then
     # An upload of a partial scan closes the open alerts for every file it skipped.
     echo "::warning::SARIF not uploaded because the scan was incomplete. Fix the causes printed above as scan incomplete."
