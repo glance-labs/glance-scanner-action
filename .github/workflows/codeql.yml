@@ -21,9 +21,6 @@ jobs:
   # one language to analyze. tests/fixtures/code is vulnerable on purpose.
   analyze:
     name: Analyze (actions)
-    # Code scanning on a private repository needs GitHub Code Security, which
-    # the org doesn't have. The job starts running once the repository is public.
-    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

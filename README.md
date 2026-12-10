@@ -252,9 +252,7 @@ Other CI checks:
 
 - **Secret scanning:** TruffleHog checks each pull request's commits. Only a
   secret it verifies with its issuer fails the job.
-- **CodeQL:** analyzes the workflows and `action.yml`. It skips while the
-  repository is private, because code scanning there needs GitHub Code
-  Security.
+- **CodeQL:** analyzes the workflows and `action.yml`.
 
 CI tests the action with `uses: $/` against the trees in `tests/fixtures`. A
 `$/` reference runs the action at the workflow's own commit. The trees are a
