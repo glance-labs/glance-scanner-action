@@ -1,5 +1,5 @@
 name: Glance Scanner
-description: Scan a repository's agent surfaces (skills, MCP configs, hooks, instruction files) and code with glance-scanner.
+description: Scan the agent surfaces (skills, MCP configs, hooks, instruction files) and code of a repository with glance-scanner.
 author: Golem Labs and Glance contributors
 branding:
   icon: eye
