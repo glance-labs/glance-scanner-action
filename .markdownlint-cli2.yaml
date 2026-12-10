@@ -1,0 +1,10 @@
+config:
+  # Prose wraps by hand and tables run long.
+  MD013: false
+  # The README's title is an HTML <h1> holding the logo, centered in a <div>.
+  MD033:
+    allowed_elements: [div, h1, picture, source, img, br]
+  MD041: false
+ignores:
+  # An import line for Claude Code, not a document.
+  - CLAUDE.md
