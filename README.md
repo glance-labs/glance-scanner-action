@@ -297,14 +297,19 @@ fails that job.
 
 ## Releasing
 
-Tag the release and move the major tag to it:
+When `main` is green, tag the release, move the major tag to it, and publish a
+GitHub release:
 
 ```bash
 git tag -a v1.2.3 -m v1.2.3
 git tag -f v1 "v1.2.3^{}"
 git push origin v1.2.3
 git push -f origin v1
+gh release create v1.2.3 --verify-tag --title v1.2.3 --latest --notes-file notes.md
 ```
+
+To list a release on the GitHub Marketplace, edit it in the browser and tick
+**Publish this Action to the GitHub Marketplace**. The API can't do this step.
 
 ## License
 
