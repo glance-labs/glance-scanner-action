@@ -297,15 +297,12 @@ fails that job.
 
 ## Releasing
 
-When `main` is green, tag the release, move the major tag to it, and publish a
-GitHub release:
+When `main` is green, publish a release. It creates the tag. Then move the
+major tag, which callers use as `@v1`, to it:
 
 ```bash
-git tag -a v1.2.3 -m v1.2.3
-git tag -f v1 "v1.2.3^{}"
-git push origin v1.2.3
-git push -f origin v1
-gh release create v1.2.3 --verify-tag --title v1.2.3 --latest --notes-file notes.md
+gh release create v1.2.3 --target main --generate-notes
+git fetch --tags && git tag -f v1 v1.2.3 && git push -f origin v1
 ```
 
 To list a release on the GitHub Marketplace, edit it in the browser and tick
