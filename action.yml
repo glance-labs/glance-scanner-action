@@ -31,7 +31,7 @@ inputs:
     required: false
     default: ''
   upload-sarif:
-    description: 'Upload a SARIF report to GitHub code scanning. Needs `security-events: write`. The action skips the upload on pull requests from forks.'
+    description: 'Upload a SARIF report to GitHub code scanning. Needs `security-events: write`. The action skips the upload on pull requests from forks and on Dependabot runs.'
     required: false
     default: 'false'
   sarif-category:
@@ -39,7 +39,7 @@ inputs:
     required: false
     default: ''
   evidence:
-    description: Include matched text in the report. `surfaces` only, and never in SARIF.
+    description: Include matched text in a text or JSON report. `surfaces` only.
     required: false
     default: 'false'
   baseline:
@@ -122,7 +122,10 @@ runs:
         INPUT_EXTRA_ARGS: ${{ inputs.extra-args }}
         INPUT_VERSION: ${{ inputs.version }}
         INPUT_SEMGREP_VERSION: ${{ inputs.semgrep-version }}
-        IS_FORK_PR: ${{ github.event.pull_request.head.repo.fork || 'false' }}
+        # Both get a read-only token, so an upload would fail the step.
+        UPLOAD_BLOCKED: >-
+          ${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && 'A pull request from a fork cannot write to code scanning.'
+          || github.actor == 'dependabot[bot]' && 'A Dependabot run cannot write to code scanning.' || '' }}
       run: '"$GITHUB_ACTION_PATH/entrypoint.sh"'
 
     - name: Upload SARIF to code scanning

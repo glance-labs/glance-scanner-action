@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Installs glance-scanner, runs it, and records the exit code as a step output.
-# It always exits 0 after a scan, so action.yml can upload SARIF before failing the step.
+# Exits 0 after a scan and records the scanner's exit code as a step output, so
+# action.yml can upload SARIF before it fails the step.
 set -euo pipefail
 
 fail() {
   echo "::error::$1"
+  echo "exit-code=2" >> "$GITHUB_OUTPUT"
   exit 2
 }
 
@@ -22,6 +23,15 @@ for name in UPLOAD_SARIF EVIDENCE IGNORE_TREE_CONFIG ALLOW_INCOMPLETE; do
   var="INPUT_$name" input=${name,,}
   case "${!var}" in true | false) ;; *) fail "${input//_/-} must be true or false, got '${!var}'" ;; esac
 done
+# An input that applies to one scan-type fails on the other, rather than being dropped.
+if [ "$INPUT_SCAN_TYPE" = analyze ]; then
+  [ "$INPUT_POLICY" = balanced ] || fail "policy applies to surfaces only"
+  [ -z "$INPUT_BASELINE" ] || fail "baseline applies to surfaces only"
+  ! is_true "$INPUT_EVIDENCE" || fail "evidence applies to surfaces only"
+else
+  [ -z "$INPUT_EXCLUDE" ] || fail "exclude applies to analyze only"
+fi
+[ "$INPUT_FORMAT" != sarif ] || ! is_true "$INPUT_EVIDENCE" || fail "evidence never goes in SARIF. Use format text or json."
 semver='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'
 [ -z "$INPUT_VERSION" ] || [[ "$INPUT_VERSION" =~ $semver ]] || fail "version must look like 3.0.0, got '$INPUT_VERSION'"
 
@@ -55,8 +65,6 @@ else
   done <<< "$INPUT_EXCLUDE"
 fi
 ! is_true "$INPUT_IGNORE_TREE_CONFIG" || args+=(--ignore-tree-config)
-sarif_args=(--sarif)
-[ -z "$INPUT_SARIF_CATEGORY" ] || sarif_args+=(--sarif-category "$INPUT_SARIF_CATEGORY")
 read -ra extra <<< "$INPUT_EXTRA_ARGS"
 args+=("${extra[@]}")
 
@@ -75,36 +83,44 @@ run() {
   return "$code"
 }
 
-report=$INPUT_OUTPUT
-[ -n "$report" ] || [ "$INPUT_FORMAT" = text ] || report="glance-$INPUT_SCAN_TYPE.$INPUT_FORMAT"
+default_file="glance-$INPUT_SCAN_TYPE"
+sarif_args=(--sarif)
+[ -z "$INPUT_SARIF_CATEGORY" ] || sarif_args+=(--sarif-category "$INPUT_SARIF_CATEGORY")
 
-main=("${args[@]}" --fail-on "$INPUT_FAIL_ON")
-! is_true "$INPUT_ALLOW_INCOMPLETE" || main+=(--allow-incomplete)
+report=$INPUT_OUTPUT
+[ -n "$report" ] || [ "$INPUT_FORMAT" = text ] || report="$default_file.$INPUT_FORMAT"
+
+scan_args=("${args[@]}" --fail-on "$INPUT_FAIL_ON")
+! is_true "$INPUT_ALLOW_INCOMPLETE" || scan_args+=(--allow-incomplete)
+! is_true "$INPUT_EVIDENCE" || scan_args+=(--evidence)
 case "$INPUT_FORMAT" in
-  json) main+=(--json) ;;
-  sarif) main+=("${sarif_args[@]}") ;;
-  text) ! is_true "$INPUT_EVIDENCE" || [ "$INPUT_SCAN_TYPE" != surfaces ] || main+=(--evidence) ;;
+  json) scan_args+=(--json) ;;
+  sarif) scan_args+=("${sarif_args[@]}") ;;
 esac
 
 code=0
-run "${report:-/dev/stdout}" "${main[@]}" || code=$?
+run "${report:-/dev/stdout}" "${scan_args[@]}" || code=$?
 [ -z "$report" ] || echo "Report written to $report"
 
 sarif=""
+sarif_code=$code
 if [ "$INPUT_FORMAT" = sarif ]; then
   sarif=$report
 elif is_true "$INPUT_UPLOAD_SARIF"; then
   # A second run, because a SARIF report has no text for the log. Its exit code
   # only decides the upload; the first run's decides the step.
-  sarif="glance-$INPUT_SCAN_TYPE.sarif"
-  run "$sarif" "${args[@]}" "${sarif_args[@]}" --fail-on none || true
+  sarif="$default_file.sarif"
+  sarif_code=0
+  run "$sarif" "${args[@]}" "${sarif_args[@]}" --fail-on none || sarif_code=$?
 fi
 
 upload=false
 if is_true "$INPUT_UPLOAD_SARIF"; then
-  if [ "$IS_FORK_PR" = true ]; then
-    echo "::notice::SARIF not uploaded. A pull request from a fork cannot write to code scanning."
-  elif ! node -e 'process.exit(JSON.parse(require("fs").readFileSync(process.argv[1])).runs[0].invocations[0].executionSuccessful ? 0 : 1)' "$sarif" 2> /dev/null; then
+  if [ -n "$UPLOAD_BLOCKED" ]; then
+    echo "::notice::SARIF not uploaded. $UPLOAD_BLOCKED"
+  elif ! node -e 'JSON.parse(require("fs").readFileSync(process.argv[1]))' "$sarif" 2> /dev/null; then
+    echo "::warning::SARIF not uploaded. The SARIF run exited $sarif_code without a report; its error is above. A flag in extra-args that SARIF refuses, such as --evidence, causes this."
+  elif ! node -e 'process.exit(JSON.parse(require("fs").readFileSync(process.argv[1])).runs[0].invocations[0].executionSuccessful ? 0 : 1)' "$sarif"; then
     # An upload of a partial scan closes the open alerts for every file it skipped.
     echo "::warning::SARIF not uploaded because the scan was incomplete. Fix the causes printed above as scan incomplete."
   else

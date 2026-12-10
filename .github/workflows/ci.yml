@@ -26,8 +26,12 @@ jobs:
 
   # The action with its defaults, on this repository. .glance/baseline.yml
   # covers the fixtures, so a new finding anywhere else fails the job.
+  # macOS too: the script needs bash 4 or later, which macOS lacks as /bin/bash.
   self-scan:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
@@ -37,11 +41,22 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write # the upload-sarif case
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+
+      # Built here, not committed, so the self-scan never walks into them.
+      - name: Build the baselined and broken trees
+        run: |
+          cp -R tests/fixtures/dirty ci-baselined
+          mkdir ci-baselined/.glance ci-broken
+          cp .glance/baseline.yml ci-baselined/.glance/
+          echo '{' > ci-broken/.mcp.json
 
       - name: Clean tree passes
         uses: $/
@@ -68,6 +83,7 @@ jobs:
         with:
           dir: tests/fixtures/dirty
           format: sarif
+          output: dirty.sarif
           sarif-category: ci/dirty
           fail-on: none
 
@@ -96,6 +112,93 @@ jobs:
         with:
           policy: lenient
 
+      - name: An input for the other scan-type fails
+        id: mismatch
+        continue-on-error: true
+        uses: $/
+        with:
+          exclude: build
+
+      - name: The tree's baseline hides its findings
+        id: tree-baseline
+        uses: $/
+        with:
+          dir: ci-baselined
+
+      - name: ignore-tree-config brings them back
+        id: ignore-tree
+        continue-on-error: true
+        uses: $/
+        with:
+          dir: ci-baselined
+          ignore-tree-config: true
+
+      - name: extra-args reaches the scanner
+        id: extra
+        continue-on-error: true
+        uses: $/
+        with:
+          dir: ci-baselined
+          extra-args: --ignore-tree-config
+
+      - name: A baseline file from outside the tree
+        id: baseline
+        uses: $/
+        with:
+          dir: tests/fixtures/dirty
+          baseline: .glance/baseline.yml
+
+      - name: An incomplete scan exits 2
+        id: incomplete
+        continue-on-error: true
+        uses: $/
+        with:
+          dir: ci-broken
+
+      - name: allow-incomplete decides on findings alone
+        id: allow-incomplete
+        uses: $/
+        with:
+          dir: ci-broken
+          allow-incomplete: true
+
+      - name: evidence reaches a JSON report
+        id: evidence
+        uses: $/
+        with:
+          dir: tests/fixtures/dirty
+          format: json
+          output: evidence.json
+          evidence: true
+          fail-on: none
+
+      # The SARIF run refuses --evidence and writes nothing; the action must not upload it.
+      - name: A failed SARIF run skips the upload
+        id: upload-refused
+        uses: $/
+        with:
+          dir: tests/fixtures/dirty
+          upload-sarif: true
+          extra-args: --evidence
+          fail-on: none
+
+      # Zero results, so the upload adds no alerts to this repository.
+      - name: SARIF upload
+        id: upload
+        uses: $/
+        with:
+          dir: ci-baselined
+          upload-sarif: true
+          sarif-category: ci/upload
+
+      - name: exclude skips a directory
+        id: exclude
+        uses: $/
+        with:
+          scan-type: analyze
+          dir: tests/fixtures
+          exclude: code
+
       - name: Check outcomes
         env:
           DIRTY: ${{ steps.dirty.outcome }}/${{ steps.dirty.outputs.exit-code }}
@@ -103,14 +206,34 @@ jobs:
           SARIF: ${{ steps.sarif.outputs.sarif-file }}
           JSON: ${{ steps.json.outputs.report }}
           ANALYZE: ${{ steps.analyze.outcome }}/${{ steps.analyze.outputs.exit-code }}
-          INVALID: ${{ steps.invalid.outcome }}
+          INVALID: ${{ steps.invalid.outcome }}/${{ steps.invalid.outputs.exit-code }}
+          MISMATCH: ${{ steps.mismatch.outcome }}/${{ steps.mismatch.outputs.exit-code }}
+          TREE_BASELINE: ${{ steps.tree-baseline.outputs.exit-code }}
+          IGNORE_TREE: ${{ steps.ignore-tree.outcome }}/${{ steps.ignore-tree.outputs.exit-code }}
+          EXTRA: ${{ steps.extra.outcome }}/${{ steps.extra.outputs.exit-code }}
+          BASELINE: ${{ steps.baseline.outputs.exit-code }}
+          INCOMPLETE: ${{ steps.incomplete.outcome }}/${{ steps.incomplete.outputs.exit-code }}
+          ALLOW_INCOMPLETE: ${{ steps.allow-incomplete.outputs.exit-code }}
+          EVIDENCE: ${{ steps.evidence.outputs.report }}
+          UPLOAD: ${{ steps.upload.outputs.sarif-file }}
+          EXCLUDE: ${{ steps.exclude.outputs.exit-code }}
         run: |
           set -x
           [ "$DIRTY" = failure/1 ]
           [ "$NONE" = 0 ]
-          [ "$SARIF" = glance-surfaces.sarif ]
+          [ "$SARIF" = dirty.sarif ]
           jq -e '.runs[0].automationDetails.id == "ci/dirty" and (.runs[0].results | length) == 2' "$SARIF"
           [ "$JSON" = dirty.json ]
           jq -e '.engine_version == "3.0.0" and (.findings | length) == 2' "$JSON"
           [ "$ANALYZE" = failure/1 ]
-          [ "$INVALID" = failure ]
+          [ "$INVALID" = failure/2 ]
+          [ "$MISMATCH" = failure/2 ]
+          [ "$TREE_BASELINE" = 0 ]
+          [ "$IGNORE_TREE" = failure/1 ]
+          [ "$EXTRA" = failure/1 ]
+          [ "$BASELINE" = 0 ]
+          [ "$INCOMPLETE" = failure/2 ]
+          [ "$ALLOW_INCOMPLETE" = 0 ]
+          jq -e '(.findings | length) == 2 and all(.findings[]; .evidence != null)' "$EVIDENCE"
+          jq -e '(.runs[0].results | length) == 0' "$UPLOAD"
+          [ "$EXCLUDE" = 0 ]
