@@ -14,7 +14,7 @@ case "$INPUT_SCAN_TYPE" in surfaces | analyze) ;; *) fail "scan-type must be sur
 case "$INPUT_FORMAT" in text | json | sarif) ;; *) fail "format must be text, json or sarif, got '$INPUT_FORMAT'" ;; esac
 case "$INPUT_POLICY" in balanced | strict) ;; *) fail "policy must be balanced or strict, got '$INPUT_POLICY'" ;; esac
 case "$INPUT_FAIL_ON" in critical | high | medium | none) ;; low)
-  [ "$INPUT_SCAN_TYPE" = analyze ] || fail "fail-on low applies to analyze only"
+  [ "$INPUT_SCAN_TYPE" = analyze ] || fail "fail-on low applies to analyze only. For surfaces, use critical, high, medium or none."
   ;;
 *) fail "fail-on must be critical, high, medium, low or none, got '$INPUT_FAIL_ON'" ;;
 esac
@@ -25,8 +25,8 @@ done
 semver='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'
 [ -z "$INPUT_VERSION" ] || [[ "$INPUT_VERSION" =~ $semver ]] || fail "version must look like 3.0.0, got '$INPUT_VERSION'"
 
-# Install outside the workspace: npx or a local install would prefer a glance-scanner,
-# or a registry from .npmrc, that the scanned tree ships.
+# Install outside the workspace. Inside it, npm would prefer a glance-scanner or
+# an .npmrc registry that the scanned tree ships.
 tool_dir="$RUNNER_TEMP/glance-scanner-action"
 mkdir -p "$tool_dir"
 if [ -z "$INPUT_VERSION" ]; then
@@ -40,7 +40,7 @@ glance="$tool_dir/node_modules/.bin/glance-scanner"
 
 if [ "$INPUT_SCAN_TYPE" = analyze ] && ! command -v semgrep > /dev/null; then
   [[ "$INPUT_SEMGREP_VERSION" =~ $semver ]] || fail "semgrep-version must look like 1.189.0, got '$INPUT_SEMGREP_VERSION'"
-  command -v pipx > /dev/null || fail "analyze needs semgrep or pipx on the runner"
+  command -v pipx > /dev/null || fail "analyze needs semgrep, and the runner has neither semgrep nor pipx to install it. Install either one in an earlier step."
   pipx install --quiet "semgrep==$INPUT_SEMGREP_VERSION"
 fi
 
@@ -103,10 +103,10 @@ fi
 upload=false
 if is_true "$INPUT_UPLOAD_SARIF"; then
   if [ "$IS_FORK_PR" = true ]; then
-    echo "::notice::SARIF not uploaded: a pull request from a fork cannot write to code scanning."
+    echo "::notice::SARIF not uploaded. A pull request from a fork cannot write to code scanning."
   elif ! node -e 'process.exit(JSON.parse(require("fs").readFileSync(process.argv[1])).runs[0].invocations[0].executionSuccessful ? 0 : 1)' "$sarif" 2> /dev/null; then
     # An upload of a partial scan closes the open alerts for every file it skipped.
-    echo "::warning::SARIF not uploaded: the scan was incomplete."
+    echo "::warning::SARIF not uploaded because the scan was incomplete. Fix the causes printed above as scan incomplete."
   else
     upload=true
   fi

@@ -1,12 +1,12 @@
 # glance-labs/scanner-action
 
-Runs [glance-scanner](https://github.com/glance-labs/glance-scanner) in a GitHub
-Actions workflow, to scan a repository's agent surfaces (skills, MCP configs,
-hooks, instruction files) or its code.
+This action runs [glance-scanner](https://github.com/glance-labs/glance-scanner)
+in a GitHub Actions workflow. It scans a repository's agent surfaces, such as
+skills, MCP configs, hooks, and instruction files. It can also scan the code.
 
-By default it runs `glance-scanner surfaces` on the repository root with the
-`balanced` policy, prints a text report to the log, and fails the step on a
-high or critical finding.
+By default, the action runs `glance-scanner surfaces` on the repository root
+with the `balanced` policy. It prints a text report to the log. A high or
+critical finding fails the step.
 
 ## Quick start
 
@@ -32,21 +32,21 @@ jobs:
 ```
 
 Pin the action to a full commit SHA, with the version in a comment, such as
-`glance-labs/scanner-action@<sha> # v1.0.0`. A tag can be moved; a SHA can't.
-Dependabot's `github-actions` ecosystem updates the SHA and the comment
-together.
+`glance-labs/scanner-action@<sha> # v1.0.0`. Anyone with push access can move a
+tag, but a SHA always names the same code. Dependabot's `github-actions`
+ecosystem updates the SHA and the comment together.
 
-The action installs glance-scanner into `$RUNNER_TEMP`, outside the workspace,
-so a `package.json` or `.npmrc` in the scanned tree can't change what gets
-installed. The version is locked in this action's `package-lock.json`, and
-Dependabot bumps it here. Set `version` to install another one.
+The action installs glance-scanner into `$RUNNER_TEMP`, outside the workspace.
+A `package.json` or `.npmrc` in the scanned tree therefore can't change what
+gets installed. This action's `package-lock.json` locks the version, and
+Dependabot bumps it here. To install another version, set `version`.
 
 ## Recipes
 
 ### Upload to code scanning
 
 Findings show up as alerts in the Security tab and as annotations on pull
-requests. The upload needs `security-events: write`, and a private repository
+requests. The upload needs `security-events: write`. A private repository also
 needs GitHub Code Security.
 
 ```yaml
@@ -66,23 +66,23 @@ jobs:
           upload-sarif: true
 ```
 
-With the default `format: text`, the action scans a second time to write
-`glance-surfaces.sarif`, so the log keeps its readable report. The upload is
-skipped in two cases:
+With the default `format: text`, the action scans twice. The first run writes
+the readable report to the log. The second writes `glance-surfaces.sarif` for
+the upload. The action skips the upload in two cases:
 
 - A pull request from a fork, with a notice. GitHub doesn't give it write
   access to code scanning.
 - An incomplete scan, with a warning. Uploading a partial scan closes the open
   alerts for every file it skipped.
 
-What the SARIF report holds:
+For what the SARIF report holds, see
 [Upload to GitHub code scanning](https://github.com/glance-labs/glance-scanner#upload-to-github-code-scanning).
 
 ### Add an `analyze` job
 
 `analyze` scans code with semgrep, npm audit and a malicious-package denylist.
-It's slower than `surfaces` and uses the network: semgrep fetches its rules from
-semgrep.dev, and npm audit sends your lockfile's package names to your
+It's slower than `surfaces`, and it uses the network. semgrep fetches its rules
+from semgrep.dev. npm audit sends your lockfile's package names to your
 registry. Run it as its own job, so a slow or failed `analyze` doesn't hold up
 the `surfaces` result.
 
@@ -102,11 +102,15 @@ the `surfaces` result.
 ```
 
 If the runner has no semgrep, the action installs `semgrep-version` with
-`pipx`. Engines, and what each sends:
+`pipx`. For the engines and what each one sends, see
 [Scanning code](https://github.com/glance-labs/glance-scanner#scanning-code-analyze) and
 [What reaches the network](https://github.com/glance-labs/glance-scanner#what-reaches-the-network).
 
 ### Strict policy
+
+`balanced` lowers the severity of some findings, such as a directive inside a
+fenced code block or a finding only in a skill's test files. `strict` reports
+them at full severity.
 
 ```yaml
       - uses: glance-labs/scanner-action@v1
@@ -151,16 +155,16 @@ jobs:
           ignore-tree-config: true
 ```
 
-Findings you baselined or allowed then count again, so expect them in this
-job's report. Use `pull_request`, not `pull_request_target`, so the scanned code
-runs with a read-only token. How the baseline and allowlist work:
+Findings you baselined or allowed count again in this job. Expect them in its
+report. Use `pull_request`, not `pull_request_target`, so the scanned code
+runs with a read-only token. For how the baseline and allowlist work, see
 [Allow a reviewed finding](https://github.com/glance-labs/glance-scanner#allow-a-reviewed-finding).
 
 ### A subdirectory or a monorepo
 
 `dir` scans one directory. When one workflow uploads several scans with the
-same `scan-type`, give each its own `sarif-category`, or each upload replaces
-the last one's alerts.
+same `scan-type`, give each its own `sarif-category`. Otherwise each upload
+replaces the alerts from the one before.
 
 ```yaml
       - uses: glance-labs/scanner-action@v1
@@ -186,22 +190,22 @@ the last one's alerts.
 | `fail-on` | `high` | Lowest severity that fails the step: `critical`, `high`, `medium`, `low` (`analyze` only) or `none`. |
 | `format` | `text` | `text` prints the report to the log. `json` and `sarif` write it to `output`. |
 | `output` | `''` | File to write the report to. Defaults to `glance-<scan-type>.<format>` for `json` and `sarif`, and to the log for `text`. |
-| `upload-sarif` | `false` | Upload a SARIF report to GitHub code scanning. Needs `security-events: write`. Skipped on pull requests from forks. |
+| `upload-sarif` | `false` | Upload a SARIF report to GitHub code scanning. Needs `security-events: write`. The action skips the upload on pull requests from forks. |
 | `sarif-category` | `''` | SARIF run category. Set it when one workflow scans several directories with the same `scan-type`. |
 | `evidence` | `false` | Include matched text in the report. `surfaces` only, and never in SARIF. |
 | `baseline` | `''` | Baseline file to read instead of `.glance/baseline.yml` in the scanned directory. `surfaces` only. |
 | `ignore-tree-config` | `false` | Ignore `.glance/baseline.yml` and `.glance/allow.yml` in the scanned tree, so a pull request cannot hide its own findings. |
-| `allow-incomplete` | `false` | Fail on findings alone when part of the scan did not run, instead of exiting 2. |
+| `allow-incomplete` | `false` | When part of the scan did not run, decide pass or fail on findings alone instead of exiting 2. |
 | `exclude` | `''` | Directory globs to skip, one per line. `analyze` only. |
-| `extra-args` | `''` | Extra glance-scanner flags, space-separated, added to every run. Quoted values are not supported. |
+| `extra-args` | `''` | Extra glance-scanner flags, added to every run. Each space starts a new argument, and quotes don't group words. |
 | `version` | `''` | glance-scanner version to install, such as `3.0.0`. Empty installs the version locked in this action. |
 | `semgrep-version` | `1.189.0` | semgrep version to install for `analyze` when the runner has none. |
 
-The action validates each input and fails with exit code 2 on a bad value.
-Inputs reach the script through environment variables, never through
-`${{ }}` in a shell line. The scanner's output is wrapped in
-`::stop-commands::`, so a file name or line from the scanned tree can't be read
-as a workflow command such as `::add-mask::`. Every flag `extra-args` can pass:
+The action checks each input. A bad value fails the step with exit code 2.
+Inputs reach the script through environment variables, never through `${{ }}`
+in a shell line. The action wraps the scanner's output in `::stop-commands::`.
+A file name or line from the scanned tree then can't run as a workflow command,
+such as `::add-mask::`. For the flags `extra-args` can pass, see
 [Every flag](https://github.com/glance-labs/glance-scanner#every-flag).
 
 ## Outputs
@@ -221,9 +225,9 @@ as a workflow command such as `::add-mask::`. Every flag `extra-args` can pass:
 | 2 | Scan incomplete, bad input, or tool error. |
 
 The step fails on 1 and 2. A 2 wins over a 1, so "couldn't check" never reads
-as "checked, fine". `fail-on: none` still fails on an incomplete scan; add
-`allow-incomplete: true` to fail on findings alone. What counts as incomplete:
-[Exit codes](https://github.com/glance-labs/glance-scanner#exit-codes).
+as "checked, fine". `fail-on: none` still fails on an incomplete scan. To fail
+on findings alone, add `allow-incomplete: true`. For what counts as incomplete,
+see [Exit codes](https://github.com/glance-labs/glance-scanner#exit-codes).
 
 ## Development
 

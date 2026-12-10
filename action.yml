@@ -31,7 +31,7 @@ inputs:
     required: false
     default: ''
   upload-sarif:
-    description: Upload a SARIF report to GitHub code scanning. Needs `security-events write`. Skipped on pull requests from forks.
+    description: 'Upload a SARIF report to GitHub code scanning. Needs `security-events: write`. The action skips the upload on pull requests from forks.'
     required: false
     default: 'false'
   sarif-category:
@@ -51,7 +51,7 @@ inputs:
     required: false
     default: 'false'
   allow-incomplete:
-    description: Fail on findings alone when part of the scan did not run, instead of exiting 2.
+    description: When part of the scan did not run, decide pass or fail on findings alone instead of exiting 2.
     required: false
     default: 'false'
   exclude:
@@ -59,7 +59,7 @@ inputs:
     required: false
     default: ''
   extra-args:
-    description: Extra glance-scanner flags, space-separated, added to every run. Quoted values are not supported.
+    description: Extra glance-scanner flags, added to every run. Each space starts a new argument, and quotes don't group words.
     required: false
     default: ''
   version:
