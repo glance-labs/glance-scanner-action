@@ -1,4 +1,0 @@
-rules:
-  # CI tests the action from the pull request's checkout, which is what `./` loads.
-  self-repository:
-    disable: true

@@ -1,0 +1,6 @@
+config:
+  # Prose wraps by hand and tables run long.
+  MD013: false
+ignores:
+  # An import line for Claude Code, not a document.
+  - CLAUDE.md
