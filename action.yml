@@ -1,0 +1,138 @@
+name: Glance Scanner
+description: Scan a repository's agent surfaces (skills, MCP configs, hooks, instruction files) and code with glance-scanner.
+author: Golem Labs and Glance contributors
+branding:
+  icon: eye
+  color: purple
+
+inputs:
+  scan-type:
+    description: '`surfaces` scans agent surfaces. `analyze` scans code with semgrep and npm audit.'
+    required: false
+    default: surfaces
+  dir:
+    description: Directory to scan, relative to the workspace.
+    required: false
+    default: .
+  policy:
+    description: '`balanced` or `strict`. `surfaces` only.'
+    required: false
+    default: balanced
+  fail-on:
+    description: 'Lowest severity that fails the step: `critical`, `high`, `medium`, `low` (`analyze` only) or `none`.'
+    required: false
+    default: high
+  format:
+    description: '`text` prints the report to the log. `json` and `sarif` write it to `output`.'
+    required: false
+    default: text
+  output:
+    description: File to write the report to. Defaults to `glance-<scan-type>.<format>` for `json` and `sarif`, and to the log for `text`.
+    required: false
+    default: ''
+  upload-sarif:
+    description: 'Upload a SARIF report to GitHub code scanning. Needs `security-events: write`. The action skips the upload on pull requests from forks.'
+    required: false
+    default: 'false'
+  sarif-category:
+    description: SARIF run category. Set it when one workflow scans several directories with the same `scan-type`.
+    required: false
+    default: ''
+  evidence:
+    description: Include matched text in the report. `surfaces` only, and never in SARIF.
+    required: false
+    default: 'false'
+  baseline:
+    description: Baseline file to read instead of `.glance/baseline.yml` in the scanned directory. `surfaces` only.
+    required: false
+    default: ''
+  ignore-tree-config:
+    description: Ignore `.glance/baseline.yml` and `.glance/allow.yml` in the scanned tree, so a pull request cannot hide its own findings.
+    required: false
+    default: 'false'
+  allow-incomplete:
+    description: When part of the scan did not run, decide pass or fail on findings alone instead of exiting 2.
+    required: false
+    default: 'false'
+  exclude:
+    description: Directory globs to skip, one per line. `analyze` only.
+    required: false
+    default: ''
+  extra-args:
+    description: Extra glance-scanner flags, added to every run. Each space starts a new argument, and quotes don't group words.
+    required: false
+    default: ''
+  version:
+    description: glance-scanner version to install, such as `3.0.0`. Empty installs the version locked in this action.
+    required: false
+    default: ''
+  semgrep-version:
+    description: semgrep version to install for `analyze` when the runner has none.
+    required: false
+    default: 1.189.0
+
+outputs:
+  exit-code:
+    description: 'glance-scanner exit code: 0 clean, 1 findings at or above `fail-on`, 2 incomplete scan or error.'
+    value: ${{ steps.scan.outputs.exit-code }}
+  report:
+    description: Path of the report file. Empty when the report went to the log.
+    value: ${{ steps.scan.outputs.report }}
+  sarif-file:
+    description: Path of the SARIF file, when one was written.
+    value: ${{ steps.scan.outputs.sarif-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check Node version
+      id: node
+      shell: bash
+      run: |
+        if command -v node > /dev/null && node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 5) ? 0 : 1)'; then
+          echo "setup=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "setup=true" >> "$GITHUB_OUTPUT"
+        fi
+
+    # Only when the runner lacks Node 22.5+, so the caller's later steps keep their own Node.
+    - name: Set up Node
+      if: steps.node.outputs.setup == 'true'
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 22
+
+    - name: Run glance-scanner
+      id: scan
+      shell: bash
+      env:
+        INPUT_SCAN_TYPE: ${{ inputs.scan-type }}
+        INPUT_DIR: ${{ inputs.dir }}
+        INPUT_POLICY: ${{ inputs.policy }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_OUTPUT: ${{ inputs.output }}
+        INPUT_UPLOAD_SARIF: ${{ inputs.upload-sarif }}
+        INPUT_SARIF_CATEGORY: ${{ inputs.sarif-category }}
+        INPUT_EVIDENCE: ${{ inputs.evidence }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_IGNORE_TREE_CONFIG: ${{ inputs.ignore-tree-config }}
+        INPUT_ALLOW_INCOMPLETE: ${{ inputs.allow-incomplete }}
+        INPUT_EXCLUDE: ${{ inputs.exclude }}
+        INPUT_EXTRA_ARGS: ${{ inputs.extra-args }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_SEMGREP_VERSION: ${{ inputs.semgrep-version }}
+        IS_FORK_PR: ${{ github.event.pull_request.head.repo.fork || 'false' }}
+      run: '"$GITHUB_ACTION_PATH/entrypoint.sh"'
+
+    - name: Upload SARIF to code scanning
+      if: steps.scan.outputs.upload == 'true'
+      uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif-file }}
+
+    - name: Set exit code
+      shell: bash
+      env:
+        EXIT_CODE: ${{ steps.scan.outputs.exit-code }}
+      run: exit "$EXIT_CODE"

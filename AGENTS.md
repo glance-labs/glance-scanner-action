@@ -1,0 +1,29 @@
+# glance-scanner-action
+
+The `glance-labs/glance-scanner-action` GitHub Action. A composite action that runs
+[glance-scanner](https://github.com/glance-labs/glance-scanner). Public and MIT
+licensed.
+
+## Layout
+
+- `action.yml`: inputs, outputs and steps. Every input reaches the script
+  through `env:`, never through `${{ }}` inside `run:`.
+- `entrypoint.sh`: validates inputs, installs the scanner, runs it.
+- `package.json` and `package-lock.json`: the glance-scanner version the
+  action installs by default. Dependabot bumps it.
+- `tests/fixtures/`: trees CI scans. `.glance/baseline.yml` covers the
+  findings planted in them, so the self-scan stays green.
+
+## Rules
+
+- Pin every `uses:` to a full commit SHA with a version comment.
+- Scanner output comes from the scanned tree. Keep it inside the
+  `::stop-commands::` wrapper so it cannot run workflow commands.
+- Run `pre-commit run --all-files` before committing. CI runs the same hooks.
+- A new input needs a row in the README's inputs table and a case in
+  `.github/workflows/ci.yml` when it changes behavior.
+
+## Git
+
+Treat `main` as protected: changes reach it through pull requests that pass
+CI, merged by squash. Pull request titles follow Conventional Commits.
