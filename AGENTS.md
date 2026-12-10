@@ -24,6 +24,10 @@ licensed.
 - Test the action as `uses: $/`, not `./`. The lockfile can't cover `./`.
 - Scanner output comes from the scanned tree. Keep it inside the
   `::stop-commands::` wrapper so it cannot run workflow commands.
+- Pass inputs to glance-scanner as flags. Don't validate scanner flags here: the
+  scanner rejects a bad one with exit 2. If its error is unclear, fix it there.
+- Never upload to code scanning from CI or tests. `tests/entrypoint.test.sh`
+  checks the upload decision through the step outputs.
 - Run `pre-commit run --all-files` before committing. CI runs the same hooks.
 - A new input needs a row in the README's inputs table and a case in
   `.github/workflows/ci.yml` when it changes behavior.

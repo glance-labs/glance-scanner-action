@@ -217,8 +217,8 @@ replaces the alerts from the one before.
 | --- | --- | --- |
 | `scan-type` | `surfaces` | `surfaces` scans agent surfaces. `analyze` scans code with semgrep and npm audit. |
 | `dir` | `.` | Directory to scan, relative to the workspace. |
-| `policy` | `balanced` | `balanced` or `strict`. `surfaces` only. |
-| `fail-on` | `high` | Lowest severity that fails the step: `critical`, `high`, `medium`, `low` (`analyze` only) or `none`. |
+| `policy` | `''` | `balanced` or `strict`. `surfaces` only. Empty uses the scanner default, `balanced`. |
+| `fail-on` | `''` | Lowest severity that fails the step: `critical`, `high`, `medium`, `low` (`analyze` only) or `none`. Empty uses the scanner default, `high`. |
 | `format` | `text` | `text` prints the report to the log. `json` and `sarif` write it to `output`. |
 | `output` | `''` | File to write the report to. Defaults to `glance-<scan-type>.<format>` for `json` and `sarif`, and to the log for `text`. |
 | `upload-sarif` | `false` | Upload a SARIF report to GitHub code scanning. Needs `security-events: write`. The action skips the upload on pull requests from forks and on Dependabot runs. |
@@ -232,7 +232,7 @@ replaces the alerts from the one before.
 | `version` | `''` | glance-scanner version to install, such as `3.0.0`. Empty installs the version locked in this action. |
 | `semgrep-version` | `1.189.0` | semgrep version to install for `analyze` when the runner has none. |
 
-The action checks each input. A bad value fails the step with exit code 2, and so does an input set for the other `scan-type`, such as `exclude` on `surfaces`.
+The action passes inputs to glance-scanner as flags. glance-scanner rejects a bad value, or a flag that doesn't fit the `scan-type`, such as `exclude` on `surfaces`. The step then fails with exit code 2 and the scanner's error.
 Inputs reach the script through environment variables, never through `${{ }}`
 in a shell line. The action wraps the scanner's output in `::stop-commands::`.
 A file name or line from the scanned tree then can't run as a workflow command,

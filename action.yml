@@ -15,13 +15,13 @@ inputs:
     required: false
     default: .
   policy:
-    description: '`balanced` or `strict`. `surfaces` only.'
+    description: '`balanced` or `strict`. `surfaces` only. Empty uses the scanner default, `balanced`.'
     required: false
-    default: balanced
+    default: ''
   fail-on:
-    description: 'Lowest severity that fails the step: `critical`, `high`, `medium`, `low` (`analyze` only) or `none`.'
+    description: 'Lowest severity that fails the step: `critical`, `high`, `medium`, `low` (`analyze` only) or `none`. Empty uses the scanner default, `high`.'
     required: false
-    default: high
+    default: ''
   format:
     description: '`text` prints the report to the log. `json` and `sarif` write it to `output`.'
     required: false
