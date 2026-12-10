@@ -19,9 +19,9 @@ case "$INPUT_FAIL_ON" in critical | high | medium | none) ;; low)
   ;;
 *) fail "fail-on must be critical, high, medium, low or none, got '$INPUT_FAIL_ON'" ;;
 esac
-for name in UPLOAD_SARIF EVIDENCE IGNORE_TREE_CONFIG ALLOW_INCOMPLETE; do
-  var="INPUT_$name" input=${name,,}
-  case "${!var}" in true | false) ;; *) fail "${input//_/-} must be true or false, got '${!var}'" ;; esac
+for pair in "upload-sarif=$INPUT_UPLOAD_SARIF" "evidence=$INPUT_EVIDENCE" \
+  "ignore-tree-config=$INPUT_IGNORE_TREE_CONFIG" "allow-incomplete=$INPUT_ALLOW_INCOMPLETE"; do
+  case "${pair#*=}" in true | false) ;; *) fail "${pair%%=*} must be true or false, got '${pair#*=}'" ;; esac
 done
 # An input that applies to one scan-type fails on the other, rather than being dropped.
 if [ "$INPUT_SCAN_TYPE" = analyze ]; then
@@ -66,7 +66,8 @@ else
 fi
 ! is_true "$INPUT_IGNORE_TREE_CONFIG" || args+=(--ignore-tree-config)
 read -ra extra <<< "$INPUT_EXTRA_ARGS"
-args+=("${extra[@]}")
+# The guarded form, because macOS ships bash 3.2, where an empty array trips set -u.
+args+=(${extra[@]+"${extra[@]}"})
 
 # Report text comes from the scanned tree. Pausing workflow commands stops a file
 # name or line in it from being read as ::error:: or ::add-mask::.
