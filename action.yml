@@ -7,7 +7,7 @@ branding:
 
 inputs:
   scan-type:
-    description: Removed. Only `surfaces` is accepted, and any other value fails the step.
+    description: Deprecated. Only `surfaces` is accepted, and any other value fails the step.
     required: false
     default: surfaces
     deprecationMessage: The action scans agent surfaces only. Remove `scan-type`.

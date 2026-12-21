@@ -191,6 +191,7 @@ replaces the alerts from the one before.
 
 | Name | Default | Description |
 | --- | --- | --- |
+| `scan-type` | `surfaces` | Deprecated. Only `surfaces` is accepted, and any other value fails the step. |
 | `dir` | `.` | Directory to scan, relative to the workspace. |
 | `policy` | `''` | `balanced` or `strict`. Empty uses the scanner default, `balanced`. |
 | `fail-on` | `''` | Lowest severity that fails the step: `critical`, `high`, `medium`, `low` or `none`. Empty uses the scanner default, `high`. |
@@ -219,8 +220,7 @@ scan is gone, and with it the `exclude` and `semgrep-version` inputs.
 
 - **A job with `scan-type: analyze`:** it now fails with exit code 2. Replace it
   with a code scanner of your choice.
-- **`scan-type: surfaces`:** it still works, with a deprecation warning. Remove
-  the input.
+- **`scan-type: surfaces`:** it still works. Remove the input.
 - **`version`:** a version older than 4.0.0 fails, because it has no `scan`
   command.
 
