@@ -10,8 +10,10 @@ fail() {
   exit 2
 }
 
-# Both reach $GITHUB_OUTPUT, where a newline would add outputs, such as upload=true.
-[[ "$INPUT_OUTPUT$INPUT_SCAN_TYPE" != *$'\n'* ]] || fail "output and scan-type must be one line"
+# It reaches $GITHUB_OUTPUT, where a newline would add outputs, such as upload=true.
+[[ "$INPUT_OUTPUT" != *$'\n'* ]] || fail "output must be one line"
+# Fail, so a workflow's old analyze job cannot pass as a second surfaces scan.
+[ "$INPUT_SCAN_TYPE" = surfaces ] || fail "scan-type is gone: glance-scanner 4 scans agent surfaces only. Remove the input, and run a code scanner of your choice for code."
 case "$INPUT_FORMAT" in text | json | sarif) ;; *) fail "format must be text, json or sarif, got '$INPUT_FORMAT'" ;; esac
 
 # Install outside the workspace. Inside it, npm would prefer a glance-scanner or
@@ -27,23 +29,10 @@ fi
 glance_scanner="$install_dir/node_modules/.bin/glance-scanner"
 "$glance_scanner" --version
 
-if [ "$INPUT_SCAN_TYPE" = analyze ] && ! command -v semgrep > /dev/null; then
-  command -v pipx > /dev/null || fail "analyze needs semgrep, and the runner has neither semgrep nor pipx to install it. Install either one in an earlier step."
-  pipx install --quiet "semgrep==$INPUT_SEMGREP_VERSION"
-fi
-
 # Flags for every run.
-shared_flags=("$INPUT_SCAN_TYPE")
-if [ "$INPUT_SCAN_TYPE" = analyze ]; then
-  shared_flags+=(--path "$INPUT_DIR")
-else
-  shared_flags+=(--dir "$INPUT_DIR")
-fi
+shared_flags=(scan --dir "$INPUT_DIR")
 [ -z "$INPUT_POLICY" ] || shared_flags+=(--policy "$INPUT_POLICY")
 [ -z "$INPUT_BASELINE" ] || shared_flags+=(--baseline "$INPUT_BASELINE")
-while IFS= read -r exclude_glob; do
-  [ -z "$exclude_glob" ] || shared_flags+=(--exclude "$exclude_glob")
-done <<< "$INPUT_EXCLUDE"
 [ "$INPUT_IGNORE_TREE_CONFIG" != true ] || shared_flags+=(--ignore-tree-config)
 read -ra extra_flags <<< "$INPUT_EXTRA_ARGS"
 # The guarded form, because macOS ships bash 3.2, where an empty array trips set -u.
@@ -64,7 +53,7 @@ esac
 
 # Default reports go to $RUNNER_TEMP, not the workspace, where the scanned tree
 # could commit a symlink at the report path.
-default_report_prefix="$RUNNER_TEMP/glance-$INPUT_SCAN_TYPE"
+default_report_prefix="$RUNNER_TEMP/glance-surfaces"
 report_file=$INPUT_OUTPUT
 if [ -z "$report_file" ] && [ "$INPUT_FORMAT" != text ]; then
   report_file="$default_report_prefix.$INPUT_FORMAT"

@@ -88,7 +88,7 @@ Out of scope, but please open a normal issue:
   `.glance/allow.yml`, when the workflow doesn't set `ignore-tree-config: true`.
   The README documents this, and the change shows in the pull request's diff.
 - vulnerabilities in actions we call, such as `actions/setup-node` and
-  `github/codeql-action`, or in semgrep. Report those upstream, and tell us if
+  `github/codeql-action`. Report those upstream, and tell us if
   our use of one makes it worse.
 - issues that need an attacker who can already edit the workflow file, its
   inputs, or the runner

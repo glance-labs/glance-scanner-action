@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   # The repository has only workflows, action.yml and shell, so `actions` is the
-  # one language to analyze. tests/fixtures/code is vulnerable on purpose.
+  # one language to analyze.
   analyze:
     name: Analyze (actions)
     runs-on: ubuntu-latest

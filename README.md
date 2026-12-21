@@ -14,9 +14,12 @@ glance-scanner-action
 
 This action runs [glance-scanner](https://github.com/glance-labs/glance-scanner)
 in a GitHub Actions workflow. It scans a repository's agent surfaces, such as
-skills, MCP configs, hooks, and instruction files. It can also scan the code.
+skills, MCP configs, hooks, and instruction files. It does not scan source code
+or dependencies: run
+[code scanners](https://github.com/glance-labs/glance-scanner#code-scanners)
+for those.
 
-By default, the action runs `glance-scanner surfaces` on the repository root
+By default, the action runs `glance-scanner scan` on the repository root
 with the `balanced` policy. It prints a text report to the log. A high or
 critical finding fails the step.
 
@@ -25,12 +28,12 @@ critical finding fails the step.
 - [Quick start](#quick-start)
 - [Recipes](#recipes)
   - [Upload to code scanning](#upload-to-code-scanning)
-  - [Add an `analyze` job](#add-an-analyze-job)
   - [Strict policy](#strict-policy)
   - [JSON report as an artifact](#json-report-as-an-artifact)
   - [Pull requests from untrusted contributors](#pull-requests-from-untrusted-contributors)
   - [A subdirectory or a monorepo](#a-subdirectory-or-a-monorepo)
 - [Inputs](#inputs)
+  - [Upgrading from v1](#upgrading-from-v1)
 - [Outputs](#outputs)
 - [Exit codes](#exit-codes)
 - [Development](#development)
@@ -57,11 +60,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: glance-labs/glance-scanner-action@v1
+      - uses: glance-labs/glance-scanner-action@v2
 ```
 
 Pin the action to a full commit SHA, with the version in a comment, such as
-`glance-labs/glance-scanner-action@<sha> # v1.0.0`. Anyone with push access can move a
+`glance-labs/glance-scanner-action@<sha> # v2.0.0`. Anyone with push access can move a
 tag, but a SHA always names the same code. Dependabot's `github-actions`
 ecosystem updates the SHA and the comment together.
 
@@ -90,7 +93,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: glance-labs/glance-scanner-action@v1
+      - uses: glance-labs/glance-scanner-action@v2
         with:
           upload-sarif: true
 ```
@@ -109,34 +112,6 @@ for the upload. It runs with your `extra-args`, so a flag SARIF refuses, such as
 For what the SARIF report holds, see
 [Upload to GitHub code scanning](https://github.com/glance-labs/glance-scanner#upload-to-github-code-scanning).
 
-### Add an `analyze` job
-
-`analyze` scans code with semgrep, npm audit and a malicious-package denylist.
-It's slower than `surfaces`, and it uses the network. semgrep fetches its rules
-from semgrep.dev. npm audit sends your lockfile's package names to your
-registry. Run it as its own job, so a slow or failed `analyze` doesn't hold up
-the `surfaces` result.
-
-```yaml
-  analyze:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: glance-labs/glance-scanner-action@v1
-        with:
-          scan-type: analyze
-          exclude: |
-            vendor/**
-            dist/**
-```
-
-If the runner has no semgrep, the action installs `semgrep-version` with
-`pipx`. For the engines and what each one sends, see
-[Scanning code](https://github.com/glance-labs/glance-scanner#scanning-code-analyze) and
-[What reaches the network](https://github.com/glance-labs/glance-scanner#what-reaches-the-network).
-
 ### Strict policy
 
 `balanced` lowers the severity of some findings, such as a directive inside a
@@ -144,7 +119,7 @@ fenced code block or a finding only in a skill's test files. `strict` reports
 them at full severity.
 
 ```yaml
-      - uses: glance-labs/glance-scanner-action@v1
+      - uses: glance-labs/glance-scanner-action@v2
         with:
           policy: strict
 ```
@@ -153,7 +128,7 @@ them at full severity.
 
 ```yaml
       - id: glance
-        uses: glance-labs/glance-scanner-action@v1
+        uses: glance-labs/glance-scanner-action@v2
         with:
           format: json
       - if: ${{ !cancelled() }}
@@ -182,7 +157,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: glance-labs/glance-scanner-action@v1
+      - uses: glance-labs/glance-scanner-action@v2
         with:
           ignore-tree-config: true
 ```
@@ -194,17 +169,17 @@ runs with a read-only token. For how the baseline and allowlist work, see
 
 ### A subdirectory or a monorepo
 
-`dir` scans one directory. When one workflow uploads several scans with the
-same `scan-type`, give each its own `sarif-category`. Otherwise each upload
+`dir` scans one directory. When one workflow uploads several scans, give
+each its own `sarif-category`. Otherwise each upload
 replaces the alerts from the one before.
 
 ```yaml
-      - uses: glance-labs/glance-scanner-action@v1
+      - uses: glance-labs/glance-scanner-action@v2
         with:
           dir: services/api
           upload-sarif: true
           sarif-category: glance/api
-      - uses: glance-labs/glance-scanner-action@v1
+      - uses: glance-labs/glance-scanner-action@v2
         if: ${{ !cancelled() }}
         with:
           dir: services/web
@@ -216,29 +191,38 @@ replaces the alerts from the one before.
 
 | Name | Default | Description |
 | --- | --- | --- |
-| `scan-type` | `surfaces` | `surfaces` scans agent surfaces. `analyze` scans code with semgrep and npm audit. |
 | `dir` | `.` | Directory to scan, relative to the workspace. |
-| `policy` | `''` | `balanced` or `strict`. `surfaces` only. Empty uses the scanner default, `balanced`. |
-| `fail-on` | `''` | Lowest severity that fails the step: `critical`, `high`, `medium`, `low` (`analyze` only) or `none`. Empty uses the scanner default, `high`. |
+| `policy` | `''` | `balanced` or `strict`. Empty uses the scanner default, `balanced`. |
+| `fail-on` | `''` | Lowest severity that fails the step: `critical`, `high`, `medium`, `low` or `none`. Empty uses the scanner default, `high`. |
 | `format` | `text` | `text` prints the report to the log. `json` and `sarif` write it to `output`. |
-| `output` | `''` | File to write the report to. Defaults to `$RUNNER_TEMP/glance-<scan-type>.<format>` for `json` and `sarif`, and to the log for `text`. |
+| `output` | `''` | File to write the report to. Defaults to `$RUNNER_TEMP/glance-surfaces.<format>` for `json` and `sarif`, and to the log for `text`. |
 | `upload-sarif` | `false` | Upload a SARIF report to GitHub code scanning. Needs `security-events: write`. The action skips the upload on pull requests from forks and on Dependabot runs. |
-| `sarif-category` | `''` | SARIF run category. Set it when one workflow scans several directories with the same `scan-type`. |
-| `evidence` | `false` | Include matched text in a text or JSON report. `surfaces` only. |
-| `baseline` | `''` | Baseline file to read instead of `.glance/baseline.yml` in the scanned directory. `surfaces` only. |
+| `sarif-category` | `''` | SARIF run category. Set it when one workflow scans several directories. |
+| `evidence` | `false` | Include matched text in a text or JSON report. |
+| `baseline` | `''` | Baseline file to read instead of `.glance/baseline.yml` in the scanned directory. |
 | `ignore-tree-config` | `false` | Ignore `.glance/baseline.yml` and `.glance/allow.yml` in the scanned tree, so a pull request cannot hide its own findings. |
 | `allow-incomplete` | `false` | When part of the scan did not run, decide pass or fail on findings alone instead of exiting 2. |
-| `exclude` | `''` | Directory globs to skip, one per line. `analyze` only. |
 | `extra-args` | `''` | Extra glance-scanner flags, added to every run. Each space starts a new argument, and quotes don't group words. |
-| `version` | `''` | glance-scanner version to install, such as `3.0.0`. Empty installs the version locked in this action. |
-| `semgrep-version` | `1.189.0` | semgrep version to install for `analyze` when the runner has none. |
+| `version` | `''` | glance-scanner version to install, such as `4.0.0`. Needs 4.0.0 or newer. Empty installs the version locked in this action. |
 
-The action passes inputs to glance-scanner as flags. glance-scanner rejects a bad value, or a flag that doesn't fit the `scan-type`, such as `exclude` on `surfaces`. The step then fails with exit code 2 and the scanner's error.
+The action passes inputs to glance-scanner as flags. glance-scanner rejects a bad value. The step then fails with exit code 2 and the scanner's error.
 Inputs reach the script through environment variables, never through `${{ }}`
 in a shell line. The action wraps the scanner's output in `::stop-commands::`.
 A file name or line from the scanned tree then can't run as a workflow command,
 such as `::add-mask::`. For the flags `extra-args` can pass, see
 [Every flag](https://github.com/glance-labs/glance-scanner#every-flag).
+
+### Upgrading from v1
+
+v2 installs glance-scanner 4, which scans agent surfaces only. The `analyze`
+scan is gone, and with it the `exclude` and `semgrep-version` inputs.
+
+- **A job with `scan-type: analyze`:** it now fails with exit code 2. Replace it
+  with a code scanner of your choice.
+- **`scan-type: surfaces`:** it still works, with a deprecation warning. Remove
+  the input.
+- **`version`:** a version older than 4.0.0 fails, because it has no `scan`
+  command.
 
 ## Outputs
 
@@ -288,7 +272,7 @@ Other CI checks:
 
 CI tests the action with `uses: $/` against the trees in `tests/fixtures`. A
 `$/` reference runs the action at the workflow's own commit. The trees are a
-clean tree, a tree with planted findings, and code for `analyze`. CI also builds
+clean tree and a tree with planted findings. CI also builds
 a baselined tree and a broken one. `tests/entrypoint.test.sh` checks the SARIF
 upload decision and the output path guards without uploading anything.
 A self-scan job also runs the action with its defaults on this repository.
@@ -298,11 +282,11 @@ fails that job.
 ## Releasing
 
 When `main` is green, publish a release. It creates the tag. Then move the
-major tag, which callers use as `@v1`, to it:
+major tag, which callers use as `@v2`, to it:
 
 ```bash
-gh release create v1.2.3 --target main --generate-notes
-git fetch --tags && git tag -f v1 v1.2.3 && git push -f origin v1
+gh release create v2.3.4 --target main --generate-notes
+git fetch --tags && git tag -f v2 v2.3.4 && git push -f origin v2
 ```
 
 Then edit the release in the browser, tick **Publish this Action to the GitHub

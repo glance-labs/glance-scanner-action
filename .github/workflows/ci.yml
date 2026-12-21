@@ -95,16 +95,8 @@ jobs:
           dir: tests/fixtures/dirty
           format: json
           output: dirty.json
-          version: 3.0.0
+          version: 4.0.0
           fail-on: none
-
-      - name: analyze finds code issues
-        id: analyze
-        continue-on-error: true
-        uses: $/
-        with:
-          scan-type: analyze
-          dir: tests/fixtures/code
 
       - name: Invalid input fails
         id: invalid
@@ -113,12 +105,12 @@ jobs:
         with:
           policy: lenient
 
-      - name: An input for the other scan-type fails
-        id: mismatch
+      - name: The removed analyze scan-type fails
+        id: analyze
         continue-on-error: true
         uses: $/
         with:
-          exclude: build
+          scan-type: analyze
 
       - name: The tree's baseline hides its findings
         id: tree-baseline
@@ -166,14 +158,6 @@ jobs:
           evidence: true
           fail-on: none
 
-      - name: exclude skips a directory
-        id: exclude
-        uses: $/
-        with:
-          scan-type: analyze
-          dir: tests/fixtures
-          exclude: code
-
       - name: Check outcomes
         env:
           DIRTY: ${{ steps.dirty.outcome }}/${{ steps.dirty.outputs.exit-code }}
@@ -182,14 +166,12 @@ jobs:
           JSON: ${{ steps.json.outputs.report }}
           ANALYZE: ${{ steps.analyze.outcome }}/${{ steps.analyze.outputs.exit-code }}
           INVALID: ${{ steps.invalid.outcome }}/${{ steps.invalid.outputs.exit-code }}
-          MISMATCH: ${{ steps.mismatch.outcome }}/${{ steps.mismatch.outputs.exit-code }}
           TREE_BASELINE: ${{ steps.tree-baseline.outputs.exit-code }}
           IGNORE_TREE: ${{ steps.ignore-tree.outcome }}/${{ steps.ignore-tree.outputs.exit-code }}
           EXTRA: ${{ steps.extra.outcome }}/${{ steps.extra.outputs.exit-code }}
           BASELINE: ${{ steps.baseline.outputs.exit-code }}
           ALLOW_INCOMPLETE: ${{ steps.allow-incomplete.outputs.exit-code }}
           EVIDENCE: ${{ steps.evidence.outputs.report }}
-          EXCLUDE: ${{ steps.exclude.outputs.exit-code }}
         run: |
           set -x
           [ "$DIRTY" = failure/1 ]
@@ -197,14 +179,12 @@ jobs:
           [ "$SARIF" = dirty.sarif ]
           jq -e '.runs[0].automationDetails.id == "ci/dirty" and (.runs[0].results | length) == 2' "$SARIF"
           [ "$JSON" = dirty.json ]
-          jq -e '.engine_version == "3.0.0" and (.findings | length) == 2' "$JSON"
-          [ "$ANALYZE" = failure/1 ]
+          jq -e '.engine_version == "4.0.0" and (.findings | length) == 2' "$JSON"
+          [ "$ANALYZE" = failure/2 ]
           [ "$INVALID" = failure/2 ]
-          [ "$MISMATCH" = failure/2 ]
           [ "$TREE_BASELINE" = 0 ]
           [ "$IGNORE_TREE" = failure/1 ]
           [ "$EXTRA" = failure/1 ]
           [ "$BASELINE" = 0 ]
           [ "$ALLOW_INCOMPLETE" = 0 ]
           jq -e '(.findings | length) == 2 and all(.findings[]; .evidence != null)' "$EVIDENCE"
-          [ "$EXCLUDE" = 0 ]

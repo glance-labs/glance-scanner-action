@@ -4,6 +4,6 @@
   "description": "Pins the glance-scanner version the action installs. Dependabot bumps it.",
   "license": "MIT",
   "dependencies": {
-    "glance-scanner": "3.0.0"
+    "glance-scanner": "4.0.0"
   }
 }

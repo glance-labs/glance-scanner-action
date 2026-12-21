@@ -19,8 +19,8 @@ scan() {
     GITHUB_WORKSPACE="$root" RUNNER_TEMP="$tmp/runner" GITHUB_ACTION_PATH="$root" GITHUB_OUTPUT="$tmp/out" \
     INPUT_SCAN_TYPE=surfaces INPUT_DIR=tests/fixtures/dirty INPUT_POLICY=balanced INPUT_FAIL_ON=high \
     INPUT_FORMAT=text INPUT_OUTPUT= INPUT_UPLOAD_SARIF=true INPUT_SARIF_CATEGORY= INPUT_EVIDENCE=false \
-    INPUT_BASELINE= INPUT_IGNORE_TREE_CONFIG=false INPUT_ALLOW_INCOMPLETE=false INPUT_EXCLUDE= \
-    INPUT_EXTRA_ARGS= INPUT_VERSION= INPUT_SEMGREP_VERSION=1.189.0 UPLOAD_BLOCKED= \
+    INPUT_BASELINE= INPUT_IGNORE_TREE_CONFIG=false INPUT_ALLOW_INCOMPLETE=false \
+    INPUT_EXTRA_ARGS= INPUT_VERSION= UPLOAD_BLOCKED= \
     "$@" bash entrypoint.sh) > "$tmp/log" 2> "$tmp/err" || true # the outputs carry the result
 }
 
@@ -75,6 +75,10 @@ scan "a default JSON report goes to RUNNER_TEMP" INPUT_FORMAT=json INPUT_UPLOAD_
 expect report "$tmp/runner/glance-surfaces.json"
 
 scan "a newline in output is refused" INPUT_FORMAT=json INPUT_OUTPUT=$'a.json\nupload=true'
+expect exit-code 2
+expect upload ""
+
+scan "the removed analyze scan-type is refused" INPUT_SCAN_TYPE=analyze
 expect exit-code 2
 expect upload ""
 
