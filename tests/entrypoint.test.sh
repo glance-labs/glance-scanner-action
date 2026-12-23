@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs entrypoint.sh the way action.yml does and checks the step outputs it writes.
 # The SARIF upload decision is tested here, because CI never uploads to code scanning.
+# Also runs the Node version check from action.yml, because CI has only one Node.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -81,6 +82,26 @@ expect upload ""
 scan "the removed analyze scan-type is refused" INPUT_SCAN_TYPE=analyze
 expect exit-code 2
 expect upload ""
+
+node_check=$(sed -n "s/.*node -e '\(.*\)'; then\$/\1/p" "$root/action.yml")
+
+# Usage: expect_node VERSION EXIT_CODE. 0 keeps the runner's Node, 1 sets one up.
+expect_node() {
+  name="Node $1"
+  actual=$(node -e 'new Function("process", process.argv[1])({ versions: { node: process.argv[2] }, exit: console.log })' "$node_check" "$1")
+  if [ "$actual" = "$2" ]; then
+    echo "ok   $name: $2"
+  else
+    echo "FAIL $name: $actual, expected $2"
+    failures=$((failures + 1))
+  fi
+}
+
+expect_node 20.19.0 1
+expect_node 22.11.0 1
+expect_node 22.12.0 0
+expect_node 23.0.0 0
+expect_node 24.0.0 0
 
 [ "$failures" -eq 0 ] || {
   echo "$failures check(s) failed"

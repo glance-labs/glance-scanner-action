@@ -82,18 +82,18 @@ runs:
       id: node
       shell: bash
       run: |
-        if command -v node > /dev/null && node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 5) ? 0 : 1)'; then
+        if command -v node > /dev/null && node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 12) ? 0 : 1)'; then
           echo "setup=false" >> "$GITHUB_OUTPUT"
         else
           echo "setup=true" >> "$GITHUB_OUTPUT"
         fi
 
-    # Only when the runner lacks Node 22.5+, so the caller's later steps keep their own Node.
+    # Only when the runner lacks Node 22.12+, so the caller's later steps keep their own Node.
     - name: Set up Node
       if: steps.node.outputs.setup == 'true'
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
-        node-version: 22
+        node-version: ^22.12.0 # not 22: a runner's tool cache can hold an older 22.x
 
     - name: Run glance-scanner
       id: scan
