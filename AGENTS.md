@@ -1,8 +1,8 @@
 # glance-scanner-action
 
 The `glance-labs/glance-scanner-action` GitHub Action. A composite action that runs
-[glance-scanner](https://github.com/glance-labs/glance-scanner). Public and MIT
-licensed.
+[glance-scanner](https://github.com/glance-labs/glance-scanner). Public and Apache
+2.0 licensed.
 
 ## Layout
 

@@ -2,7 +2,7 @@
   "name": "glance-scanner-action",
   "private": true,
   "description": "Pins the glance-scanner version the action installs. Dependabot bumps it.",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "dependencies": {
     "glance-scanner": "4.0.0"
   }
