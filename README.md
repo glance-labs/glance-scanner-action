@@ -298,4 +298,4 @@ can't publish one.
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). A copy you share keeps
-both. Releases up to and including v2.0.0 are MIT, and stay MIT.
+both.
