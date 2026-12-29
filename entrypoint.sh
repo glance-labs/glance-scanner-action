@@ -13,7 +13,7 @@ fail() {
 # It reaches $GITHUB_OUTPUT, where a newline would add outputs, such as upload=true.
 [[ "$INPUT_OUTPUT" != *$'\n'* ]] || fail "output must be one line"
 # Fail, so a workflow's old analyze job cannot pass as a second surfaces scan.
-[ "$INPUT_SCAN_TYPE" = surfaces ] || fail "scan-type is gone: glance-scanner 4 scans agent surfaces only. Remove the input, and run a code scanner of your choice for code."
+[ "$INPUT_SCAN_TYPE" = surfaces ] || fail "scan-type is gone: glance-scanner scans agent surfaces only. Remove the input, and run a code scanner of your choice for code."
 case "$INPUT_FORMAT" in text | json | sarif) ;; *) fail "format must be text, json or sarif, got '$INPUT_FORMAT'" ;; esac
 
 # Install outside the workspace. Inside it, npm would prefer a glance-scanner or

@@ -4,6 +4,6 @@
   "description": "Pins the glance-scanner version the action installs. Dependabot bumps it.",
   "license": "Apache-2.0",
   "dependencies": {
-    "glance-scanner": "4.0.0"
+    "glance-scanner": "5.0.0"
   }
 }
