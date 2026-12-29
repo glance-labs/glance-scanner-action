@@ -8,11 +8,11 @@ it, safe.
 ## Supported versions
 
 We fix security issues in the latest release only. A fix ships as a new release,
-and the major tag, such as `v1`, moves to it.
+and the major tag, such as `v3`, moves to it.
 
 | Version | Supported |
 | ------- | --------- |
-| Latest `v1` release | ✅ |
+| Latest release | ✅ |
 | Older releases | ❌ |
 
 If you pin the action to a commit SHA, update the pin to get the fix.

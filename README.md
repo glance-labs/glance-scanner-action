@@ -221,15 +221,18 @@ v3 installs glance-scanner 5. Its
 lists every change. These can fail a job that passed on v2, or change its alerts:
 
 - **`.glance/baseline.yml`:** an entry with `category` fails the step with exit
-  code 2. Replace `category` with `rule`, and check the `id`, because many are
-  new. `npx glance-scanner@latest scan --ignore-tree-config --json` prints both
-  for each finding. A job that sets `version` to a 4.x release needs the old
-  entries, because glance-scanner 4 refuses `rule`.
+  code 2. Write the `rule` and `id` that
+  `npx glance-scanner@latest scan --ignore-tree-config --json` prints for each
+  finding, because some rules and many ids are new. A job that sets `version` to
+  a 4.x release needs the old entries: glance-scanner 4 refuses `rule`.
 - **A link or `@path` import that leads out of `dir`:** the scan is incomplete
   and exits 2. Set `dir` to a folder that holds both ends, or add
-  `extra-args: --follow-outside-symlinks`.
+  `extra-args: --follow-outside-symlinks`. A link to a session file or a
+  credential file, such as `.env`, still exits 2: remove it.
 - **New rules:** a scan can report findings that v2 did not, such as text that
   tells the agent to change its own config.
+- **JSON reports:** the list `contexts` replaces `context`, and `category` has
+  new values. Read `rule` to tell findings apart.
 - **Code scanning:** six rule ids are retired. GitHub closes their alerts and
   opens new ones, and a dismissal does not carry over.
 
