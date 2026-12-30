@@ -33,6 +33,7 @@ critical finding fails the step.
   - [Pull requests from untrusted contributors](#pull-requests-from-untrusted-contributors)
   - [A subdirectory or a monorepo](#a-subdirectory-or-a-monorepo)
 - [Inputs](#inputs)
+  - [Upgrading from v2](#upgrading-from-v2)
   - [Upgrading from v1](#upgrading-from-v1)
 - [Outputs](#outputs)
 - [Exit codes](#exit-codes)
@@ -60,11 +61,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: glance-labs/glance-scanner-action@v2
+      - uses: glance-labs/glance-scanner-action@v3
 ```
 
 Pin the action to a full commit SHA, with the version in a comment, such as
-`glance-labs/glance-scanner-action@<sha> # v2.0.0`. Anyone with push access can move a
+`glance-labs/glance-scanner-action@<sha> # v3.0.0`. Anyone with push access can move a
 tag, but a SHA always names the same code. Dependabot's `github-actions`
 ecosystem updates the SHA and the comment together.
 
@@ -93,7 +94,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: glance-labs/glance-scanner-action@v2
+      - uses: glance-labs/glance-scanner-action@v3
         with:
           upload-sarif: true
 ```
@@ -119,7 +120,7 @@ fenced code block or a finding only in a skill's test files. `strict` reports
 them at full severity.
 
 ```yaml
-      - uses: glance-labs/glance-scanner-action@v2
+      - uses: glance-labs/glance-scanner-action@v3
         with:
           policy: strict
 ```
@@ -128,7 +129,7 @@ them at full severity.
 
 ```yaml
       - id: glance
-        uses: glance-labs/glance-scanner-action@v2
+        uses: glance-labs/glance-scanner-action@v3
         with:
           format: json
       - if: ${{ !cancelled() }}
@@ -157,7 +158,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: glance-labs/glance-scanner-action@v2
+      - uses: glance-labs/glance-scanner-action@v3
         with:
           ignore-tree-config: true
 ```
@@ -174,12 +175,12 @@ each its own `sarif-category`. Otherwise each upload
 replaces the alerts from the one before.
 
 ```yaml
-      - uses: glance-labs/glance-scanner-action@v2
+      - uses: glance-labs/glance-scanner-action@v3
         with:
           dir: services/api
           upload-sarif: true
           sarif-category: glance/api
-      - uses: glance-labs/glance-scanner-action@v2
+      - uses: glance-labs/glance-scanner-action@v3
         if: ${{ !cancelled() }}
         with:
           dir: services/web
@@ -212,6 +213,28 @@ in a shell line. The action wraps the scanner's output in `::stop-commands::`.
 A file name or line from the scanned tree then can't run as a workflow command,
 such as `::add-mask::`. For the flags `extra-args` can pass, see
 [Every flag](https://github.com/glance-labs/glance-scanner#every-flag).
+
+### Upgrading from v2
+
+v3 installs glance-scanner 5. Its
+[changelog](https://github.com/glance-labs/glance-scanner/blob/main/CHANGELOG.md)
+lists every change. These can fail a job that passed on v2, or change its alerts:
+
+- **`.glance/baseline.yml`:** an entry with `category` fails the step with exit
+  code 2. Write the `rule` and `id` that
+  `npx glance-scanner@latest scan --ignore-tree-config --json` prints for each
+  finding, because some rules and many ids are new. A job that sets `version` to
+  a 4.x release needs the old entries: glance-scanner 4 refuses `rule`.
+- **A link or `@path` import that leads out of `dir`:** the scan is incomplete
+  and exits 2. Set `dir` to a folder that holds both ends, or add
+  `extra-args: --follow-outside-symlinks`. A link to a session file or a
+  credential file, such as `.env`, still exits 2: remove it.
+- **New rules:** a scan can report findings that v2 did not, such as text that
+  tells the agent to change its own config.
+- **JSON reports:** the list `contexts` replaces `context`, and `category` has
+  new values. Read `rule` to tell findings apart.
+- **Code scanning:** six rule ids are retired. GitHub closes their alerts and
+  opens new ones, and a dismissal does not carry over.
 
 ### Upgrading from v1
 
@@ -283,11 +306,11 @@ fails that job.
 ## Releasing
 
 When `main` is green, publish a release. It creates the tag. Then move the
-major tag, which callers use as `@v2`, to it:
+major tag, which callers use as `@v3`, to it:
 
 ```bash
-gh release create v2.3.4 --target main --generate-notes
-git fetch --tags && git tag -f v2 v2.3.4 && git push -f origin v2
+gh release create v3.4.5 --target main --generate-notes
+git fetch --tags && git tag -f v3 v3.4.5 && git push -f origin v3
 ```
 
 Then edit the release in the browser, tick **Publish this Action to the GitHub

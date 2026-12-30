@@ -2,8 +2,8 @@
 # These findings are the test fixtures, planted on purpose.
 findings:
   - id: "630cec6e"
-    category: piped_remote_shell
+    rule: piped_remote_shell
     reason: Test fixture for the action's failing-scan path
-  - id: "89ce73c7"
-    category: unpinned_remote_exec
+  - id: "913c4278"
+    rule: unpinned_remote_execution
     reason: Test fixture for the action's failing-scan path
