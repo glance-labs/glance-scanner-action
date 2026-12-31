@@ -14,7 +14,7 @@ workflows:
         - 'github/codeql-action@v4.39.7'
     '.github/workflows/secret-scanning.yml':
         - 'actions/checkout@v7.0.1'
-        - 'trufflesecurity/trufflehog@v3.100.2'
+        - 'trufflesecurity/trufflehog@v3.101.0'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
@@ -36,8 +36,8 @@ dependencies:
         commit: 'sha1-536ab0cf61cdc964bbc218ac93b5274e7c297b2c'
         owner_id: 9919
         repo_id: 259445878
-    'trufflesecurity/trufflehog@v3.100.2':
-        ref: 'v3.100.2'
-        commit: 'sha1-1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821'
+    'trufflesecurity/trufflehog@v3.101.0':
+        ref: 'v3.101.0'
+        commit: 'sha1-3dc82c45120c916f3c5bbc5d56f4a75bbb70cb47'
         owner_id: 79229934
         repo_id: 77726177
